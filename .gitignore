@@ -1,0 +1,16 @@
+# 演示用原始数据（两个 .raw，约 101 MB）
+# 体积大且属于样品数据，不入库。需要试跑请自备 Thermo .raw / mzML，
+# 或按 README「准备自己的数据」一节用 Excel / 粘贴峰列表。
+demodata_演示数据/
+
+# 运行时缓存：程序会在自己目录下建这个来暂存 .raw 上传与转换结果
+_cache/
+_pkgs/
+
+# 日志与系统/编辑器杂项
+*.log
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
