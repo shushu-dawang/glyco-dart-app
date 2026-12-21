@@ -7,6 +7,11 @@ demodata_演示数据/
 _cache/
 _pkgs/
 
+# Python 字节码缓存（运行源码会自动生成，不是源码）
+__pycache__/
+*.pyc
+*.pyo
+
 # 日志与系统/编辑器杂项
 *.log
 Thumbs.db
