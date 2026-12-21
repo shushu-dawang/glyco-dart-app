@@ -1,0 +1,24 @@
+# 生产依赖（版本与本地验证过的一致）
+fastapi==0.150.0
+uvicorn==0.54.0
+python-multipart==0.0.32
+openpyxl==3.1.5
+
+# PDF 报告导出用（Excel 报告只靠 openpyxl）。不装也能跑，只是点 PDF 导出会提示缺包。
+reportlab==5.1.2
+
+# mzML / mzXML 解析（不装则 /api/import_run 返回 503，其余功能正常）
+pyteomics==5.0.1
+psims==1.4.0
+
+# Thermo .raw 直读：纯 Rust 内核 + Python 绑定，abi3 轮子（cp38-abi3）兼容 3.8+，
+# 只依赖 numpy，不需要 ProteoWizard / .NET。装了就能直接拖 .raw 进来。
+opentfraw==3.1.0
+
+# pynumpress 只是可选加速：仅「MS-Numpress 压缩」的 mzML 需要它，普通/no-compression/zlib
+# 的 mzML 没有它也能解析。0.1.5 只发布到 cp314 的 wheel，3.15+ 装上会退化为源码编译
+# （要 MSVC Build Tools，多数机器没有），因此按版本跳过，避免整条 pip install 失败。
+pynumpress==0.1.5; python_version < "3.15"
+
+# 仅本地验证用（无头浏览器端到端测试），服务器上可不装
+# websocket-client==1.9.2

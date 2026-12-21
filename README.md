@@ -77,10 +77,22 @@ exe 未做代码签名，首次运行 Windows 可能弹「已保护你的电脑�
 鉴别软件.exe           主程序
 _internal/             运行时与依赖（Python 解释器、FastAPI、谱库解析、字体等，勿改勿删）
 db/glyco_ms.sqlite     谱库（SQLite，三层结构 compound → spectrum → peak）
+src/                   完整可读源码（.py 源文件，VS Code 可打开编辑）
 使用说明.pdf            图文操作说明（导入 / 检索参数 / 看结果 / 导出 / 切语言）
 ```
 
 换库或备份：直接替换 `db/glyco_ms.sqlite` 即可，程序启动时读取。
+
+## 想读源码、改代码？
+
+`_internal/` 里看不到 `.py`——核心源码被 PyInstaller 编译成字节码打进 exe 了（**不是加密**，是编译）。
+**所有源码都在 `src/` 目录**，用 VS Code 打开就能看、能改：
+
+- 想读/改：编辑 `src/web/*.py`、`src/web_ms/*.py`，说明见 `src/README.md`；
+- 改完想立刻试：跑 `src/运行源码.bat`（用本机 Python 跑源码，改动即时生效，不用重新打包）；
+- 改完想更新 exe：按 `src/web/README.md` 的打包命令重新构建。
+
+**注意**：改 `src/` 不会自动改变 exe 的行为，exe 用的是它自己编译进去的那份。
 
 ## 技术栈
 

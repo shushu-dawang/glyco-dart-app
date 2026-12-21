@@ -1,0 +1,1905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GlycanMethylation · Glycan MS library search</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230d4b8c'/%3E%3Cpath d='M16 5l9.5 5.5v11L16 27l-9.5-5.5v-11z' fill='none' stroke='%23a3cdf5' stroke-width='1.8'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23e4f0fc'/%3E%3C/svg%3E">
+<style>
+  /* ===== 设计令牌（与课题组官网 style.css 保持一致） ===== */
+  :root{
+    --blue-950:#062a4d; --blue-900:#0a3a68; --blue-800:#0d4b8c; --blue-700:#1157a3;
+    --blue-600:#1668c4; --blue-500:#3d8ddb; --blue-400:#6fb2ec; --blue-300:#a3cdf5;
+    --blue-200:#c9e2fa; --blue-100:#e4f0fc; --blue-50:#f3f8fe;
+    --ink:#16202b; --body:#3c4653; --muted:#67707c; --line:#dbe3ec; --line-strong:#c2ccd9;
+    --surface:#fff; --surface-alt:#f4f8fd; --surface-alt-2:#eaf2fb;
+    --font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",
+                Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+    --font-serif:Georgia,"Times New Roman","Songti SC","SimSun",serif;
+    --maxw:1600px; --radius:3px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:auto}
+  body{margin:0;background:var(--surface);color:var(--body);
+       font:17px/1.7 var(--font-sans);-webkit-font-smoothing:antialiased}
+  a{color:var(--blue-600);text-decoration:none}
+  a:hover{text-decoration:underline}
+  h1,h2,h3,h4{margin:0;color:var(--ink);font-weight:600}
+  p{margin:0}
+  .container{max-width:var(--maxw);margin:0 auto;padding:0 26px}
+
+  /* ===== 页头 ===== */
+  .site-header{background:var(--surface);border-bottom:1px solid var(--line)}
+  .header-inner{display:flex;align-items:center;gap:20px;min-height:92px;flex-wrap:wrap;padding:16px 22px}
+  .brand{display:flex;align-items:center;gap:14px;color:inherit}
+  .brand:hover{text-decoration:none}
+  .brand-mark{width:58px;height:58px;flex:0 0 58px;background:var(--blue-800);
+              border-radius:var(--radius);display:grid;place-items:center}
+  .brand-mark svg{width:34px;height:34px;display:block}
+  .brand-name{display:block;font:600 27px/1.15 var(--font-serif);color:var(--blue-800);
+              letter-spacing:.01em}
+  /* 中英文切换：靠右一颗小按钮，宽度固定住，切文字时不带动整行跳动 */
+  .lang-btn{margin-left:auto;padding:7px 14px;font-size:14px;min-width:74px}
+  /* 导出报告：一颗按钮 + 两颗格式项，点外面或按 Esc 收起 */
+  .exp-wrap{position:relative;display:inline-flex}
+  .exp-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:30;min-width:154px;
+            display:flex;flex-direction:column;padding:4px;background:var(--surface);
+            border:1px solid var(--line-strong);border-radius:var(--radius);
+            box-shadow:0 8px 20px rgba(6,42,77,.14)}
+  .exp-menu[hidden]{display:none}
+  .exp-menu button{appearance:none;border:0;background:none;text-align:left;cursor:pointer;
+            padding:8px 11px;border-radius:2px;font:600 14px/1.3 var(--font-sans);color:var(--body)}
+  .exp-menu button:hover{background:var(--blue-50);color:var(--blue-700)}
+
+  /* ===== 输入来源切换 ===== */
+  .src-switch{display:flex;max-width:100%;border:1px solid var(--line-strong);
+              border-radius:var(--radius);overflow:hidden;margin-bottom:16px}
+  /* 三个页签平分一行；窄屏下宁可挤一点也不要把「Excel / CSV 文件」折成两行 */
+  .src-btn{appearance:none;flex:1 1 auto;background:var(--surface);border:0;
+           border-right:1px solid var(--line);padding:10px 12px;white-space:nowrap;
+           font:600 14px/1.2 var(--font-sans);color:var(--muted);cursor:pointer}
+  .src-btn:last-child{border-right:0}
+  .src-btn:hover{color:var(--blue-700);background:var(--blue-50)}
+  .src-btn.on{background:var(--blue-700);color:#fff}
+
+  /* ===== 按钮 ===== */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;
+       padding:11px 22px;font:600 15px/1.2 var(--font-sans);color:var(--ink);
+       background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius);
+       cursor:pointer;white-space:nowrap}
+  .btn:hover{text-decoration:none}
+  .btn--primary{background:var(--blue-400);border-color:var(--blue-400);color:var(--blue-950)}
+  .btn--primary:hover{background:var(--blue-500);border-color:var(--blue-500);color:#fff}
+  .btn--navy{background:var(--blue-700);border-color:var(--blue-700);color:#fff}
+  .btn--navy:hover{background:var(--blue-800);border-color:var(--blue-800)}
+  .btn--outline{background:transparent;border-color:var(--blue-700);color:var(--blue-700)}
+  .btn--outline:hover{background:var(--blue-50)}
+  .btn--ghost{background:transparent;border-color:rgba(255,255,255,.65);color:#fff}
+  .btn--ghost:hover{background:rgba(255,255,255,.12)}
+  .btn[disabled]{opacity:.55;cursor:not-allowed}
+
+  /* ===== 区块 ===== */
+  main{padding-bottom:34px}
+  .tabpane{display:none;padding:44px 0 10px}
+  .tabpane.on{display:block}
+  .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;
+                border-bottom:3px solid var(--blue-800);padding-bottom:12px;margin-bottom:26px}
+  .section-title{font:600 30px/1.25 var(--font-serif);color:var(--blue-800)}
+
+  /* ===== 面板 ===== */
+  .grid{display:grid;gap:22px}
+  .grid--2{grid-template-columns:1fr 1fr}
+  .grid--3{grid-template-columns:repeat(3,1fr)}
+  /* 结果区两栏：左 MS2 名单（最长），右栏上下叠 MS1 粗筛 + 叠加谱图，把右下角空白用掉 */
+  #resultWrap{grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);align-items:start}
+  /* 输入区左右两张卡各按内容高度收（右卡装参数，比左卡短，拉伸会留空框） */
+  #inputGrid{align-items:start;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .result-side{display:flex;flex-direction:column;gap:22px;min-width:0}
+  .panel{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--blue-700);
+         border-radius:var(--radius);padding:22px 14px}
+  .panel-label{font:700 13.5px/1.4 var(--font-sans);letter-spacing:.06em;
+               color:var(--blue-600);margin-bottom:14px}
+  .panel-note{font-size:13px;color:var(--muted);margin-top:10px}
+  .empty{font-size:16px;color:var(--muted);padding:6px 0}
+
+  /* ===== 表单 ===== */
+  .field-row{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0 4px;align-items:flex-end}
+  /* 只剩两个容差参数时别把输入框拉得跟整行一样宽 */
+  .field-row>.field{max-width:210px}
+  .field{display:flex;flex-direction:column;gap:5px;flex:1 1 130px;min-width:110px}
+  .field>span{font-size:14px;font-weight:600;color:var(--body);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  input,select,textarea{width:100%;font:15px/1.5 var(--font-sans);color:var(--ink);
+        background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius);
+        padding:8px 10px}
+  input[type=number]{font-family:ui-monospace,Consolas,monospace}
+  textarea{min-height:170px;resize:vertical;font-family:ui-monospace,Consolas,monospace;
+           font-size:14px;line-height:1.6}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue-600);
+        box-shadow:0 0 0 3px rgba(22,104,196,.12)}
+  .btn-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px;align-items:center}
+  .hint{font-size:14.5px;color:var(--muted);margin-top:8px}
+  .hint code,code{font:13px ui-monospace,Consolas,monospace;background:var(--surface-alt-2);
+        padding:1px 5px;border-radius:3px;color:var(--blue-800)}
+
+  /* ===== 实验条件 ===== */
+  .cond-box{border:1px solid var(--line);border-radius:var(--radius);
+            background:var(--surface-alt);padding:14px 16px;margin-top:18px}
+  .cond-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+  .cond-head b{font-size:15px;color:var(--ink)}
+  .cond-head span{font-size:13px;color:var(--muted)}
+  .cond-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+             gap:10px 12px;margin-top:10px}
+  .cond-grid .field{min-width:0}
+  .cond-grid select{font-size:14px;padding:8px 7px}
+  .cond-actions{display:flex;align-items:flex-end}
+  .cond-reset{padding:8px 10px;font-size:14px;width:100%;font-weight:600}
+  .cond-tag{display:inline-block;font-size:13px;color:var(--body);
+            border:1px solid var(--line);border-radius:999px;padding:1px 9px;margin:2px 6px 2px 0;
+            background:var(--surface)}
+
+  /* ===== 上传区 ===== */
+  .dropzone{border:2px dashed var(--blue-300);background:var(--blue-50);
+            border-radius:var(--radius);padding:30px 20px;text-align:center;cursor:pointer}
+  .dropzone:hover,.dropzone.over{border-color:var(--blue-600);background:var(--blue-100)}
+  .dz-icon{width:44px;height:44px;margin:0 auto 10px;display:grid;place-items:center;
+           background:var(--blue-800);border-radius:var(--radius)}
+  .dz-icon svg{width:24px;height:24px;display:block}
+  .dz-title{font-size:16px;font-weight:600;color:var(--blue-800)}
+  .dz-hint{font-size:13.5px;color:var(--muted);margin-top:6px}
+  .dz-note{font-size:14.5px;color:var(--body);margin-top:8px}
+  .dz--sm{padding:22px 16px;margin-left:-2px;margin-right:-2px}
+  .dz--sm .dz-icon{width:34px;height:34px;margin-bottom:8px}
+  .dz--sm .dz-title{font-size:14px}
+  .file-info{margin-top:14px;font-size:15px;color:var(--body);display:none}
+  .file-info.on{display:block}
+  .file-info .name{font-weight:600;color:var(--blue-800)}
+  /* MS2 逐文件前体：每个文件一块，文件名在上、前体输入在下 */
+  .ms2-list{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+  .ms2-item{border:1px solid var(--line);border-radius:var(--radius);
+            background:var(--surface-alt);padding:9px 11px}
+  .ms2-head{display:flex;align-items:baseline;gap:6px;min-width:0}
+  .ms2-idx{color:var(--blue-700);font-weight:700;font-size:14px;flex:none}
+  .ms2-head .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ms2-meta{font-size:12.5px;color:var(--muted);flex:none}
+  .ms2-prec{display:flex;align-items:center;gap:7px;margin-top:7px;
+            font-size:13px;color:var(--muted)}
+  .ms2-prec input{width:132px;font:inherit;font-size:13.5px;padding:4px 7px;
+            border:1px solid var(--blue-200);border-radius:5px;background:var(--surface);
+            color:var(--ink);font-variant-numeric:tabular-nums}
+  .ms2-prec input:focus{outline:none;border-color:var(--blue-600)}
+  /* 扫描下拉：表格里容易被挤成省略号，给个下限宽度（表格本身可横向滚动） */
+  .scan-sel{min-width:196px;font-size:13.5px;padding:6px 8px}
+
+  /* ===== 表格 ===== */
+  .table-wrap{border:1px solid var(--line);border-radius:var(--radius);overflow:auto;
+             margin-top:14px}
+  .table-wrap--max{max-height:420px}
+  table.tbl{width:100%;border-collapse:collapse;font-size:16px;min-width:480px}
+  .tbl thead th{background:var(--blue-800);color:#fff;font:700 12.5px/1.4 var(--font-sans);
+        letter-spacing:.07em;text-transform:uppercase;text-align:left;padding:10px 14px;
+        white-space:nowrap;position:sticky;top:0;z-index:1}
+  .tbl td{padding:11px 15px;border-bottom:1px solid var(--blue-100);vertical-align:top}
+  .tbl tbody tr:nth-child(even){background:var(--surface-alt)}
+  .tbl tbody tr:hover{background:var(--surface-alt-2)}
+  .tbl tr.clickable{cursor:pointer}
+  .tbl tr.on{background:var(--blue-100)!important}
+  .tbl td.num,.tbl th.num{text-align:right;font-variant-numeric:tabular-nums;
+        font-family:ui-monospace,Consolas,monospace}
+  .name-cell{font-weight:600;font-size:16.5px;color:var(--ink)}
+  .sub-cell{font-size:14.5px;color:var(--muted);margin-top:3px}
+  /* 「无强度」这类数据质量标记：不抢眼但能被一眼看见 */
+  .tag-warn{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:4px;
+    font-size:12.5px;font-weight:600;color:#7c4a03;background:#fdf6ec;border:1px solid #f0d9b5;
+    vertical-align:middle;cursor:help}
+  /* 前体切换：一行小按钮，替代原来的分组表；行首那颗是整批的整体判定 */
+  .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 14px}
+  #grpChips{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+  .sumverd{display:inline-flex;align-items:center;gap:8px;padding:4px 13px 4px 12px;
+           border:2px solid var(--blue-800);border-radius:16px;background:var(--surface);
+           color:var(--blue-800);font:600 14px/1.5 var(--font-sans);white-space:nowrap;cursor:help}
+  .sumverd .pct{font:700 18px/1 ui-monospace,Consolas,monospace;letter-spacing:-.01em}
+  .sumverd .zh{font-weight:400;color:var(--muted);font-size:13px}
+  .chip{padding:3px 10px;border-radius:14px;border:1px solid #cfd8e3;background:#fff;
+    color:#33475b;font-size:14px;font-variant-numeric:tabular-nums;cursor:pointer}
+  .chip:hover{border-color:#0d4b8c;color:#0d4b8c}
+  .chip--on{background:#0d4b8c;border-color:#0d4b8c;color:#fff;font-weight:600}
+  /* 状态条只在有内容时占位。两块都空才收起——
+     只判 sumBox 会把「有文件解析失败但没进度文字」的情况连警告一起藏掉。 */
+  #statusBox:has(> #sumBox:empty):has(> #warnBox:empty){display:none !important}
+
+  /* ===== 分数条 / 标签 ===== */
+  .score{display:flex;align-items:center;gap:9px;min-width:104px}
+  .score .bar{flex:1;height:6px;background:var(--blue-100);border-radius:2px;overflow:hidden}
+  .score .bar i{display:block;height:100%;background:var(--blue-700)}
+  .score b{font-family:ui-monospace,Consolas,monospace;font-size:14.5px;color:var(--ink);min-width:46px}
+  .tag{display:inline-block;font:700 10.5px/1.5 var(--font-sans);letter-spacing:.07em;
+       text-transform:uppercase;padding:1px 8px;border-radius:999px;
+       border:1px solid var(--blue-300);background:var(--blue-50);color:var(--blue-700)}
+  .tag--diag{background:#eef7ee;border-color:#b9dcc0;color:#2f6b3a}
+
+  /* ===== 提示 ===== */
+  .notice{border-left:4px solid var(--blue-700);background:var(--blue-50);
+          padding:13px 18px;font-size:15.5px;color:var(--body);border-radius:0 var(--radius) var(--radius) 0}
+  .notice+.notice{margin-top:8px}
+  .notice--warn{border-left-color:#b45309;background:#fdf6ec;color:#7c4a03}
+  .notice--err{border-left-color:#b3261e;background:#fdf0ef;color:#8c1d18}
+  .notice--ok{border-left-color:#0f6e56;background:#e9f6f1;color:#085041}
+
+  /* ===== 谱图 ===== */
+  canvas{display:block;width:100%;height:auto;background:var(--surface);
+         border:1px solid var(--line);border-radius:var(--radius);margin-top:14px}
+  .legend{display:flex;gap:20px;flex-wrap:wrap;font-size:14.5px;color:var(--muted);margin-top:10px}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .dot{width:11px;height:11px;border-radius:2px;display:inline-block}
+
+  /* ===== 页脚 ===== */
+  .site-footer{background:var(--blue-950);border-top:5px solid var(--blue-400);
+               color:var(--blue-200);margin-top:44px}
+  .footer-bar{display:flex;align-items:center;justify-content:space-between;
+              gap:16px;flex-wrap:wrap;padding:22px}
+  .footer-brand-name{font:600 17px/1.2 var(--font-serif);color:#fff;letter-spacing:.01em}
+  .footer-version{font-size:14px;color:var(--blue-300)}
+
+  @media (min-width:1400px){
+    /* 宽屏下逐文件前体列表排两列：9 个文件从 9 行压到 5 行 */
+    .ms2-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  }
+  @media (max-width:1080px){
+    .grid--3{grid-template-columns:1fr 1fr}
+  }
+  @media (max-width:900px){
+    .header-inner{gap:16px;min-height:auto}
+    .grid--2{grid-template-columns:1fr}
+    /* 窄屏：左右两栏改成上下，右栏内部仍上下叠 */
+    #resultWrap{grid-template-columns:1fr}
+  }
+  @media (max-width:640px){
+    .section-title{font-size:25px}
+    .panel{padding:18px}
+    .tbl{font-size:15px}
+    .tbl td,.tbl th{padding:8px 10px}
+    .cond-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" fill="none">
+          <path d="M20 4 33.86 12v16L20 36 6.14 28V12L20 4Z" stroke="#fff" stroke-width="1.6"/>
+          <circle cx="20" cy="13.2" r="3.1" fill="#6fb2ec"/>
+          <circle cx="12.4" cy="24.6" r="3.1" fill="#6fb2ec"/>
+          <circle cx="27.6" cy="24.6" r="3.1" fill="#6fb2ec"/>
+          <path d="M20 16.3v3.1M14.9 22.9l3.4-2M25.1 22.9l-3.4-2" stroke="#c9e2fa" stroke-width="1.3"/>
+          <path d="M20 20h0" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="brand-name">GlycanMethylation</span>
+    </a>
+    <button class="btn btn--outline lang-btn" id="langBtn" type="button"
+            aria-label="切换到中文 / Switch to Chinese">中文</button>
+  </div>
+</header>
+
+<main>
+  <!-- ==================== 样品比对（导入 + 检索合并） ==================== -->
+  <section class="tabpane on" id="tab-main">
+    <div class="container">
+      <div class="section-head">
+        <h2 class="section-title" data-i18n="sectionTitle">Sample spectrum matching</h2>
+      </div>
+
+      <div class="grid grid--2" id="inputGrid">
+        <div class="panel">
+          <div class="panel-label" data-i18n="panelInput">Sample spectra</div>
+          <div class="src-switch" id="srcSwitch">
+            <button class="src-btn on" data-src="file" data-i18n="srcFile">Excel / CSV files</button>
+            <button class="src-btn" data-src="run">mzML / mzXML / RAW</button>
+            <button class="src-btn" data-src="paste" data-i18n="srcPaste">Paste peak list</button>
+          </div>
+
+          <div id="srcFile">
+            <div class="field"><span data-i18n-html="fMs1"><b>① MS1 spectrum</b> (optional, 1 file, used for the shared-peak prefilter)</span></div>
+            <div class="dropzone dz--sm" id="ms1Dropzone" style="margin-top:8px">
+              <div class="dz-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 19V9m5 10V5m5 14v-7m5 7V8"/>
+                </svg>
+              </div>
+              <div class="dz-title" data-i18n="dzMs1File">Drop 1 MS1 file here, or click to choose</div>
+              <input type="file" id="ms1FileInput"
+                     accept=".xlsx,.xlsm,.csv,.txt,.tsv,.mzML,.mzXML,.mzml,.mzxml" hidden>
+            </div>
+            <div class="file-info" id="ms1FileInfo"></div>
+
+            <div class="field" style="margin-top:16px"><span data-i18n-html="fMs2"><b>② MS2 spectra</b> (up to 12; repeated measurements are merged into a consensus spectrum)</span></div>
+            <div class="dropzone dz--sm" id="dropzone" style="margin-top:8px">
+              <div class="dz-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 16V4m0 0 4 4m-4-4L8 8"/>
+                  <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+                </svg>
+              </div>
+              <div class="dz-title" data-i18n="dzMs2File">Drop MS2 files here (multiple allowed), or click to choose</div>
+              <input type="file" id="fileInput" multiple
+                     accept=".xlsx,.xlsm,.csv,.txt,.tsv,.mzML,.mzXML,.mzml,.mzxml" hidden>
+            </div>
+            <div class="file-info" id="fileInfo"></div>
+
+            <div id="blockPanel" style="display:none;margin-top:16px">
+              <div class="field"><span data-i18n="pickBlock">Choose a spectrum block (click any row to re-run)</span></div>
+              <div class="table-wrap table-wrap--max" id="blockTable" style="margin-top:8px"></div>
+              <div class="hint" id="blockHint" style="margin-top:8px"></div>
+            </div>
+          </div>
+
+          <div id="srcRun" style="display:none">
+            <div id="rawNotice" class="notice notice--warn" style="display:none;margin-bottom:14px"></div>
+
+            <div class="field"><span data-i18n-html="fMs1"><b>① MS1 spectrum</b> (optional, 1 file, used for the shared-peak prefilter)</span></div>
+            <div class="dropzone dz--sm" id="runMs1Dropzone" style="margin-top:8px">
+              <div class="dz-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 19V9m5 10V5m5 14v-7m5 7V8"/>
+                </svg>
+              </div>
+              <div class="dz-title" data-i18n="dzMs1Run">Drop 1 MS1 spectrum here, or click to choose</div>
+              <div class="dz-note" data-i18n="dzNote">.mzML / .mzXML / .raw (.raw is converted to mzML automatically)</div>
+              <input type="file" id="runMs1Input"
+                     accept=".mzML,.mzXML,.mzml,.mzxml,.raw,.RAW" hidden>
+            </div>
+            <div class="file-info" id="runMs1Info"></div>
+
+            <div class="field" style="margin-top:16px"><span data-i18n-html="fMs2"><b>② MS2 spectra</b> (up to 12; repeated measurements are merged into a consensus spectrum)</span></div>
+            <div class="dropzone dz--sm" id="runDropzone" style="margin-top:8px">
+              <div class="dz-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 16V4m0 0 4 4m-4-4L8 8"/>
+                  <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+                </svg>
+              </div>
+              <div class="dz-title" data-i18n="dzMs2Run">Drop MS2 spectra here (multiple allowed), or click to choose</div>
+              <div class="dz-note" data-i18n="dzNote">.mzML / .mzXML / .raw (.raw is converted to mzML automatically)</div>
+              <input type="file" id="runFileInput" multiple
+                     accept=".mzML,.mzXML,.mzml,.mzxml,.raw,.RAW" hidden>
+            </div>
+            <div class="file-info" id="runFileInfo"></div>
+
+            <div id="scanPanel" style="display:none;margin-top:16px">
+              <div class="field"><span data-i18n="pickScan">Scan selection (switching the dropdown re-runs the search)</span></div>
+              <div class="table-wrap table-wrap--max" id="scanTable" style="margin-top:8px"></div>
+              <div class="hint" id="scanHint" style="margin-top:8px"></div>
+            </div>
+          </div>
+
+          <div id="srcPaste" style="display:none">
+            <div class="field">
+              <span data-i18n-html="pasteList">Peak list (one <code>m/z intensity</code> pair per line; intensity optional)</span>
+              <textarea id="peaks" spellcheck="false"
+                placeholder="718.4222 100&#10;482.2861 38&#10;276.1807 47&#10;..."></textarea>
+            </div>
+            <div class="field" style="margin-top:12px">
+              <span data-i18n="pastePrecLabel">Precursor m/z (pasted peaks have no source file, so give it here; leave blank for the MS1 prefilter only)</span>
+              <input id="pastePrec" type="number" step="0.0001" data-i18n-ph="precBlankPh"
+                     placeholder="blank = MS1 prefilter only">
+            </div>
+            <div class="btn-row" style="margin-top:10px">
+              <button class="btn btn--outline" id="btnExMs2" data-i18n="btnExMs2">Fill in MS2 example</button>
+              <button class="btn btn--outline" id="btnExMs1" data-i18n="btnExMs1">Fill in MS1 example</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右栏：检索参数 + 实验条件 + 操作按钮。
+             原来这些都挤在左边同一张卡里，右边半屏是空的。 -->
+        <div class="panel">
+          <div class="panel-label" data-i18n="panelParams">Search parameters &amp; conditions</div>
+
+          <div class="field-row">
+            <label class="field"><span data-i18n="labPrecTol">Precursor window ±Da</span>
+              <input id="mainPrecTol" type="number" step="0.001" value="0.05"></label>
+            <label class="field"><span data-i18n="labFragTol">Fragment tolerance ±Da</span>
+              <input id="mainFragTol" type="number" step="0.005" value="0.02"></label>
+          </div>
+
+          <div class="cond-box">
+            <div class="cond-head">
+              <b data-i18n="condHead">Experiment conditions</b><span data-i18n="condHeadNote">Recorded with the result for traceability; not used in scoring</span>
+            </div>
+            <div class="cond-grid">
+              <label class="field"><span>Ion source</span>
+                <select id="cIonSource" title="Direct Analysis in Real Time">
+                  <option value="DART" selected data-i18n="optDart">DART (default)</option>
+                  <option value="ESI">ESI</option>
+                  <option value="APCI">APCI</option>
+                  <option value="MALDI">MALDI</option>
+                </select></label>
+              <label class="field"><span>MS analysis</span>
+                <select id="cAnalyzer">
+                  <option value="Orbitrap" selected>Orbitrap</option>
+                  <option value="Q-TOF">Q-TOF</option>
+                  <option value="IT">Ion Trap</option>
+                  <option value="LIT">Linear IT</option>
+                  <option value="QqQ">Triple Quad</option>
+                </select></label>
+              <label class="field"><span>Experimental method</span>
+                <select id="cMethod">
+                  <option value="Methylation" selected>Methylation</option>
+                  <option value="Direct" data-i18n="optDirect">Direct (no derivatization)</option>
+                </select></label>
+              <label class="field"><span>Methylation agent</span>
+                <select id="cAgent" title="Tetramethylammonium hydroxide">
+                  <option value="TMAH" selected data-i18n="optTmah">TMAH (default)</option>
+                  <option value="TMAH+H2O" data-i18n="optTmahH2o">TMAH + hydrolysis</option>
+                  <option value="None" data-i18n="optNone">None</option>
+                </select></label>
+              <label class="field"><span>Work mode</span>
+                <select id="cWorkMode">
+                  <option value="Positive" selected data-i18n="optPos">Positive</option>
+                  <option value="Negative" data-i18n="optNeg">Negative</option>
+                </select></label>
+              <label class="field"><span>Work gas</span>
+                <select id="cGas">
+                  <option value="He" selected data-i18n="optHe">He (helium)</option>
+                  <option value="N2" data-i18n="optN2">N2 (nitrogen)</option>
+                  <option value="Ar" data-i18n="optAr">Ar (argon)</option>
+                  <option value="Air" data-i18n="optAir">Air</option>
+                </select></label>
+              <label class="field"><span>Temperature</span>
+                <select id="cTemp">
+                  <option value="300">300 °C</option>
+                  <option value="350">350 °C</option>
+                  <option value="400" selected>400 °C</option>
+                  <option value="450">450 °C</option>
+                  <option value="500">500 °C</option>
+                </select></label>
+              <div class="cond-actions">
+                <button class="btn btn--outline cond-reset" id="btnCondReset" type="button" data-i18n="btnCondReset">Reset defaults</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn--navy" id="btnRun" data-i18n="btnRun">Run comparison</button>
+            <button class="btn btn--outline" id="btnReset" data-i18n="btnClear">Clear</button>
+            <a class="btn btn--outline" href="/api/template.xlsx" data-i18n="btnTemplate">Excel template</a>
+            <div class="exp-wrap">
+              <button class="btn btn--outline" id="btnReport" type="button" disabled
+                      data-i18n="btnReport">Export report</button>
+              <div class="exp-menu" id="expMenu" hidden>
+                <button type="button" data-fmt="xlsx" data-i18n="expXlsx">Excel (.xlsx)</button>
+                <button type="button" data-fmt="pdf" data-i18n="expPdf">PDF (.pdf)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 结果区只留三块：MS2 库匹配、MS1 共有峰粗筛、叠加谱图。
+           这里只承载「出错 / 进行中」这类必须让人看见的提示：
+           sumBox 为空时整条自动收起（CSS :has），有内容时才出现。 -->
+      <div id="statusBox" style="margin-top:22px">
+        <div id="sumBox"></div>
+        <div id="warnBox" style="margin-top:12px"></div>
+      </div>
+
+      <!-- 结果区：左边 MS2 命中名单（通常最长），右边上下叠 MS1 粗筛与叠加谱图，
+           把原来右下角那片空白用掉。 -->
+      <div class="grid" id="resultWrap" style="margin-top:26px;display:none">
+        <div class="panel">
+          <div class="panel-label" data-i18n="panelMatch">Cosine match</div>
+          <!-- 这一行最前面是整批的整体判定（百分比），后面是每个前体一颗小按钮用来切组 -->
+          <div id="headRow" class="chips" style="display:none">
+            <span id="sumVerdict" class="sumverd" style="display:none"></span>
+            <span id="grpChips"></span>
+          </div>
+          <div id="ms2Box" class="empty">—</div>
+        </div>
+        <div class="result-side">
+          <div class="panel">
+            <div class="panel-label" data-i18n="panelMs1">MS1 shared-peak prefilter</div>
+            <div id="ms1Box" class="empty">—</div>
+          </div>
+          <div class="panel" id="overlayPanel" style="display:none">
+            <div class="panel-label" data-i18n="panelOverlay">Overlaid spectra</div>
+            <div class="legend" id="impLegend"></div>
+            <canvas id="impChart" width="900" height="300"></canvas>
+            <div class="hint" id="impChartInfo"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-bar">
+    <span class="footer-brand-name">GlycanMethylation</span>
+    <span class="footer-version">v1.0 · 2026</span>
+  </div>
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const C_QUERY = "#0d4b8c", C_LIB = "#c2410c";
+
+/* ================= 中英切换 =================
+   默认为英文。按钮只换文案，不碰任何检索逻辑：
+   静态节点靠 data-i18n / data-i18n-html / data-i18n-ph 换，
+   动态节点（文件清单、扫描表、结果表、图例）切完语言后按当前状态重画一遍。
+   带 {0}{1} 的是模板，统一走 tf()。 */
+let LANG = "en";
+const STR = {
+  en: {
+    docTitle: "GlycanMethylation · Glycan MS library search",
+    /* 静态 */
+    sectionTitle: "Sample spectrum matching",
+    panelInput: "Sample spectra",
+    srcFile: "Excel / CSV files",
+    srcPaste: "Paste peak list",
+    fMs1: "<b>① MS1 spectrum</b> (optional, 1 file, used for the shared-peak prefilter)",
+    fMs2: "<b>② MS2 spectra</b> (up to 12; repeated measurements are merged into a consensus spectrum)",
+    dzMs1File: "Drop 1 MS1 file here, or click to choose",
+    dzMs2File: "Drop MS2 files here (multiple allowed), or click to choose",
+    dzMs1Run: "Drop 1 MS1 spectrum here, or click to choose",
+    dzMs2Run: "Drop MS2 spectra here (multiple allowed), or click to choose",
+    dzNote: ".mzML / .mzXML / .raw (.raw is converted to mzML automatically)",
+    pickBlock: "Choose a spectrum block (click any row to re-run)",
+    pickScan: "Scan selection (switching the dropdown re-runs the search)",
+    pasteList: "Peak list (one <code>m/z intensity</code> pair per line; intensity optional)",
+    pastePrecLabel: "Precursor m/z (pasted peaks have no source file, so give it here; leave blank for the MS1 prefilter only)",
+    precBlankPh: "blank = MS1 prefilter only",
+    btnExMs2: "Fill in MS2 example",
+    btnExMs1: "Fill in MS1 example",
+    panelParams: "Search parameters & conditions",
+    labPrecTol: "Precursor window ±Da",
+    labFragTol: "Fragment tolerance ±Da",
+    condHead: "Experiment conditions",
+    condHeadNote: "Recorded with the result for traceability; not used in scoring",
+    optDart: "DART (default)",
+    optDirect: "Direct (no derivatization)",
+    optTmah: "TMAH (default)",
+    optTmahH2o: "TMAH + hydrolysis",
+    optNone: "None",
+    optPos: "Positive",
+    optNeg: "Negative",
+    optHe: "He (helium)",
+    optN2: "N2 (nitrogen)",
+    optAr: "Ar (argon)",
+    optAir: "Air",
+    btnCondReset: "Reset defaults",
+    btnRun: "Run comparison",
+    btnClear: "Clear",
+    btnTemplate: "Excel template",
+    btnReport: "Export report",
+    expXlsx: "Excel (.xlsx)",
+    expPdf: "PDF (.pdf)",
+    exporting: "Building the report…",
+    exportFail: "Export failed",
+    panelMatch: "Cosine match",
+    panelMs1: "MS1 shared-peak prefilter",
+    panelOverlay: "Overlaid spectra",
+    /* 动态 */
+    grpTip: "Group {0} · {1} spectra · {2} peaks",
+    backendDown: 'Cannot reach the backend service. Start it first: double-click <code>启动.bat</code> in the project root, or run <code>python web/server.py</code> in the project directory. Once <a href="/healthz" target="_blank">/healthz</a> opens, run the comparison again.',
+    ms2Files: "MS2: {0} file(s)",
+    totalSize: "{0} total",
+    overLimit: "{0}-file limit exceeded, {1} ignored",
+    extWarnN: "{0} file(s) may have an unsupported extension",
+    extWarnShort: "unsupported extension",
+    extWarnRun: "unsupported extension (needs .mzML / .mzXML / .raw)",
+    labPrecMz: "Precursor m/z",
+    precAutoPh: "blank = auto-detect",
+    mergeNoteFile: "Merged into a consensus spectrum and checked for consistency across replicates; a filled precursor overrides, blank uses each file's own value",
+    mergeNoteRun: "Merged into a consensus spectrum; a filled precursor overrides, blank uses the selected scan's own precursor",
+    ms1OnlySub: "Used for the MS1 shared-peak prefilter only (no MS2 matching)",
+    runPickFirst: "Pick mzML / mzXML / RAW files to parse the scans and run the comparison automatically.",
+    alertPickRun: "Please choose mzML / mzXML / RAW files first",
+    rawMissing: 'A .raw file was selected but no parser is available: run <code>pip install opentfraw</code> first (see the notice above).',
+    failPrefix: "Comparison failed: ",
+    converting: "Converting .raw (slow the first time, cached afterwards) and parsing scans…",
+    parsingScans: "Parsing the scan list…",
+    parseFailed: "Parse failed",
+    thUse: "Role",
+    thFile: "File",
+    thScan: "Scan",
+    thPrec: "Precursor",
+    thPeaks: "Peaks",
+    noPrec: "no precursor",
+    converted: "converted to mzML",
+    cachedMzml: "cached mzML",
+    nScans: "{0} scans",
+    truncatedList: " (list truncated)",
+    scanHint: "{0}/{1} files parsed; switch scans or change the precursor/tolerance to re-run.",
+    scanTruncHint: " (too many scans; the dropdown lists the first 500)",
+    noSpectrumOk: "No spectrum file was parsed successfully",
+    runCompareMs1: "Comparing {0} MS2 spectra + 1 MS1 spectrum…",
+    runCompare: "Comparing {0} MS2 spectra{1}…",
+    consensusTag: " (consensus)",
+    runFailed: "Comparison failed",
+    rawNoticeHtml: '<b>.raw is not readable yet</b>: the bundled OpenTFRaw is not installed (.mzML / .mzXML are unaffected).<div class="sub-cell" style="margin-top:6px">Run <code>pip install opentfraw</code> in the project directory (or re-run <code>目标机首次安装.bat</code>), then <a href="#" id="rawReprobe">re-check</a>; Waters/Bruker/SCIEX files also need msconvert.</div>',
+    pairParsing: "Parsing {0} MS2 files + 1 MS1 file…",
+    pairParsing2: "Parsing {0} MS2 files and building the consensus spectrum…",
+    batchFailed: "Batch comparison failed",
+    alertPickExcel: "Please choose an Excel / CSV file first",
+    switchingBlock: "Switching to block {0}…",
+    parsing: "Parsing…",
+    importFailed: "Import failed",
+    thBlockCol: "Block / compound",
+    unnamed: "unnamed",
+    blockHint: "{0} spectra in total (currently #{1}); click any row to switch and re-run.",
+    alertPickMs2: "Please choose MS2 files (multiple allowed) or an MS1 file",
+    alertPeaks: "Please paste a peak list first (m/z intensity per line)",
+    searching: "Searching…",
+    pastedName: "Pasted peak list",
+    manEnter: "manual entry",
+    noMs2Batch: "No MS2 spectrum was available for matching this time{0}. MS1 only narrows the candidates; add MS2 spectra to assign a structure.",
+    onlyMs1Given: " (an MS1 file only was provided)",
+    noMs2Paste: "Precursor unknown, so MS2 matching is skipped. {0}, then click “Run comparison”.",
+    fillPastePrec: "Fill in the precursor m/z below the paste box",
+    fillFilePrec: "Fill in the “Precursor m/z” box of that file",
+    noLib: "No library spectrum within the precursor window.",
+    thCosine: "Cosine",
+    thCompound: "Compound",
+    thMatched: "Matched",
+    thDiag: "Diagnostic",
+    thSource: "Source",
+    noIntensity: "no intensity",
+    noIntensityTip: "This column of the source sheet has no intensity values, so all library peaks weigh equally; the score is already discounted by 0.85.",
+    ms2Hint: "Click any row to overlay that library spectrum below. Diagnostic = library peaks flagged diagnostic that the sample spectrum hits.",
+    noResult: "No results.",
+    thShared: "Shared-peak ratio",
+    thMatch: "Match",
+    ms1Hint: "The MS1 prefilter scores the fraction of query peaks that have a library MS1 peak within ±0.01 Da.",
+    legendSample: "Sample",
+    legendLib: "Library: {0}",
+    overlayInfo: "Library #{0} | {1} | precursor {2} | {3} / {4} | {5} peaks",
+    chartSample: "Sample: {0} peaks",
+    chartPrec: ", precursor {0}",
+    runTag: " ({0} {1})",
+    errColon: ": ",
+    noPeaksDraw: "No peaks to draw",
+    verdictLabel: "Overall verdict",
+    verdictSingleTitle: "Single spectrum: overall score {0}% (cosine discounted by diagnostic hits); no other precursor to compare",
+    verdictMultiTitle: "{1} of {0} precursors point to {2}; weighted by each group's overall score, {3}%",
+    filledMs2: "Filled in the MS2 spectrum of {0} ({1} peaks); click “Run comparison”.",
+    filledMs1: "Filled in the MS1 spectrum of {0} ({1} peaks, no precursor → MS1 prefilter only); click “Run comparison”.",
+    fileDirect: 'This page was opened as a plain file (file://), so the backend API is unreachable. Double-click <code>启动.bat</code> in the project root (or run <code>python web/server.py</code>), then open <b>http://127.0.0.1:8765</b>.',
+    healthFail: 'Cannot reach the backend service ({0}). Double-click <code>启动.bat</code> in the project root, or run <code>python web/server.py</code>, then reload this page.'
+  },
+  zh: {
+    docTitle: "GlycanMethylation · 糖质谱库检索平台",
+    sectionTitle: "样品谱图比对",
+    panelInput: "输入样品谱图",
+    srcFile: "Excel / CSV 文件",
+    srcPaste: "粘贴峰列表",
+    fMs1: "<b>① MS1 谱</b>（可选，1 个，用于共有峰粗筛）",
+    fMs2: "<b>② MS2 谱</b>（最多 12 个，重复测量自动合并成共识谱）",
+    dzMs1File: "拖入 MS1 文件（1 个），或点击选择",
+    dzMs2File: "拖入 MS2 文件（可多选），或点击选择",
+    dzMs1Run: "拖入 MS1 谱图（1 个），或点击选择",
+    dzMs2Run: "拖入 MS2 谱图（可多选），或点击选择",
+    dzNote: ".mzML / .mzXML / .raw（.raw 自动转 mzML）",
+    pickBlock: "选择谱块（点击任意行重新比对）",
+    pickScan: "扫描选择（下拉切换即重新比对）",
+    pasteList: "峰列表（每行 <code>m/z 强度</code>，强度可省）",
+    pastePrecLabel: "前体 m/z（粘贴的峰没有来源文件，只能在这里给；留空只做 MS1 共有峰粗筛）",
+    precBlankPh: "留空则只做 MS1 粗筛",
+    btnExMs2: "填入 MS2 示例",
+    btnExMs1: "填入 MS1 示例",
+    panelParams: "检索参数与实验条件",
+    labPrecTol: "前体窗口 ±Da",
+    labFragTol: "碎片容差 ±Da",
+    condHead: "实验条件",
+    condHeadNote: "随结果一并记录，便于溯源；不参与打分",
+    optDart: "DART（默认）",
+    optDirect: "Direct（不衍生）",
+    optTmah: "TMAH（默认）",
+    optTmahH2o: "TMAH + 水解",
+    optNone: "不使用",
+    optPos: "Positive（正）",
+    optNeg: "Negative（负）",
+    optHe: "He（氦）",
+    optN2: "N2（氮）",
+    optAr: "Ar（氩）",
+    optAir: "Air（空气）",
+    btnCondReset: "恢复默认",
+    btnRun: "开始比对",
+    btnClear: "清空",
+    btnTemplate: "Excel 模板",
+    btnReport: "导出报告",
+    expXlsx: "Excel（.xlsx）",
+    expPdf: "PDF（.pdf）",
+    exporting: "正在生成报告…",
+    exportFail: "导出失败",
+    panelMatch: "余弦匹配",
+    panelMs1: "MS1 共有峰粗筛",
+    panelOverlay: "叠加谱图",
+    grpTip: "第 {0} 组 · {1} 份谱 · {2} 峰",
+    backendDown: '连不上后端服务。请先启动它：双击项目根目录的 <code>启动.bat</code>，或在项目目录运行 <code>python web/server.py</code>，确认 <a href="/healthz" target="_blank">/healthz</a> 能打开后再比对。',
+    ms2Files: "MS2：{0} 个文件",
+    totalSize: "共 {0}",
+    overLimit: "超出 {0} 个上限，已忽略 {1} 个",
+    extWarnN: "{0} 个扩展名可能不支持",
+    extWarnShort: "扩展名可能不支持",
+    extWarnRun: "扩展名可能不支持（需 .mzML / .mzXML / .raw）",
+    labPrecMz: "前体 m/z",
+    precAutoPh: "留空自动识别",
+    mergeNoteFile: "将合并为共识谱比对，并按各次结果判断一致性；前体填了就以填的为准，留空按各文件自己识别的值",
+    mergeNoteRun: "将合并为共识谱比对；前体填了就以填的为准，留空按选中扫描自己的前体",
+    ms1OnlySub: "只用于 MS1 共有峰粗筛（不做 MS2 匹配）",
+    runPickFirst: "选择 mzML / mzXML / RAW 文件后会自动解析并比对。",
+    alertPickRun: "请先选择 mzML / mzXML / RAW 文件",
+    rawMissing: '选了 .raw，但本机没有可用的解析器：先 <code>pip install opentfraw</code>，见上方提示。',
+    failPrefix: "比对失败：",
+    converting: "正在转换 .raw（首次较慢，之后走缓存）并解析扫描…",
+    parsingScans: "正在解析扫描列表…",
+    parseFailed: "解析失败",
+    thUse: "用途",
+    thFile: "文件",
+    thScan: "扫描",
+    thPrec: "前体",
+    thPeaks: "峰数",
+    noPrec: "无前体",
+    converted: "已转 mzML",
+    cachedMzml: "用缓存的 mzML",
+    nScans: "{0} 个扫描",
+    truncatedList: "（列表已截断）",
+    scanHint: "{0}/{1} 个文件解析成功；下拉切换扫描或改前体/容差后重新比对。",
+    scanTruncHint: "（扫描数过多，下拉只列前 500 条）",
+    noSpectrumOk: "没有解析成功的谱图文件",
+    runCompareMs1: "正在比对 {0} 个 MS2 谱 + 1 个 MS1 谱…",
+    runCompare: "正在比对 {0} 个 MS2 谱{1}…",
+    consensusTag: "（合并共识谱）",
+    runFailed: "比对失败",
+    rawNoticeHtml: '<b>.raw 暂时读不了</b>：内置的 OpenTFRaw 未安装（.mzML / .mzXML 不受影响）。<div class="sub-cell" style="margin-top:6px">在项目目录运行 <code>pip install opentfraw</code>（或重跑 <code>目标机首次安装.bat</code>）后 <a href="#" id="rawReprobe">重新检测</a>；Waters/Bruker/SCIEX 的文件另需 msconvert。</div>',
+    pairParsing: "正在解析 {0} 个 MS2 文件 + 1 个 MS1 文件…",
+    pairParsing2: "正在解析 {0} 个 MS2 文件并合并共识谱…",
+    batchFailed: "批量比对失败",
+    alertPickExcel: "请先选择 Excel / CSV 文件",
+    switchingBlock: "切换谱块 {0}…",
+    parsing: "解析中…",
+    importFailed: "导入失败",
+    thBlockCol: "谱块 / 化合物",
+    unnamed: "未命名",
+    blockHint: "共 {0} 条谱（当前第 {1} 条）；点击任意一行切换并重新比对。",
+    alertPickMs2: "请先选择 MS2 文件（可多选）或 MS1 文件",
+    alertPeaks: "请先粘贴峰列表（每行 m/z 强度）",
+    searching: "检索中…",
+    pastedName: "粘贴峰列表",
+    manEnter: "手动填写",
+    noMs2Batch: "这次没有可比对的 MS2 谱{0}。MS1 只能缩小范围，要定结构请补 MS2 谱。",
+    onlyMs1Given: "（只提供了 MS1 文件）",
+    noMs2Paste: "前体未知，无法做 MS2 匹配。{0} 后点「开始比对」重跑。",
+    fillPastePrec: "请在粘贴框下方填入前体 m/z",
+    fillFilePrec: "请在对应文件的「前体 m/z」格子里填入",
+    noLib: "前体窗口内没有库谱图。",
+    thCosine: "余弦",
+    thCompound: "化合物",
+    thMatched: "匹配峰",
+    thDiag: "诊断峰",
+    thSource: "来源",
+    noIntensity: "无强度",
+    noIntensityTip: "源表这一列没有强度数据，该库谱所有峰等权；打分已乘 0.85 折扣",
+    ms2Hint: "点任意一行，在下方叠加显示该库谱图。诊断峰＝库中标注为 diagnostic 的峰里，被样品谱命中的个数。",
+    noResult: "没有结果。",
+    thShared: "共有峰比",
+    thMatch: "匹配",
+    ms1Hint: "MS1 粗筛按“查询峰在库 MS1 谱中有无 ±0.01 Da 内的峰”计共有比例。",
+    legendSample: "样品谱",
+    legendLib: "库谱图：{0}",
+    overlayInfo: "库谱图 #{0}｜{1}｜前体 {2}｜{3} / {4}｜{5} 峰",
+    chartSample: "样品谱：{0} 峰",
+    chartPrec: "，前体 {0}",
+    runTag: "（{0} {1}）",
+    errColon: "：",
+    noPeaksDraw: "没有可绘制的峰",
+    verdictLabel: "整体判定",
+    verdictSingleTitle: "单条谱：整体分 {0}%（余弦再按诊断峰命中打折），没有其它前体可比",
+    verdictMultiTitle: "{0} 个前体中 {1} 个指向 {2}；按各组整体分加权，占 {3}%",
+    filledMs2: "已填入 {0} 的 MS2 谱（{1} 峰），点「开始比对」。",
+    filledMs1: "已填入 {0} 的 MS1 谱（{1} 峰，无前体 → 只做 MS1 粗筛），点「开始比对」。",
+    fileDirect: '当前是直接打开 HTML 文件（file://），页面调不到后端接口。请先双击项目根目录的 <code>启动.bat</code>（或运行 <code>python web/server.py</code>），再访问 <b>http://127.0.0.1:8765</b>。',
+    healthFail: '连不上后端服务（{0}）。请先双击项目根目录的 <code>启动.bat</code>，或运行 <code>python web/server.py</code> 后刷新本页。'
+  }
+};
+const t  = k => (STR[LANG] && STR[LANG][k] != null ? STR[LANG][k] : (STR.en[k] || ""));
+const tf = (k, ...a) => t(k).replace(/\{(\d)\}/g, (_, i) => (a[i] == null ? "" : a[i]));
+
+function applyI18n() {
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-html]").forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+  document.querySelectorAll("[data-i18n-ph]").forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+}
+
+/* 切语言时要重画的东西：启动期的致命提示、当前结果、当前叠加的库谱 */
+let STARTUP_ERR = null, LAST_VIEW = null, LAST_OVERLAY = null;
+/* 文件体积：KB 以下按 B/KB，往上换 MB。Thermo .raw 动辄几十 MB，
+   一律按 KB 会显示成 42486.2 KB 这种不好读的数。 */
+function fmtSize(bytes) {
+  const n = Number(bytes) || 0;
+  if (n <= 0) return "0 KB";
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / 1048576).toFixed(2)} MB`;
+}
+
+/* ===== 状态条 =====
+   结果区只保留三块：MS2 库匹配 / MS1 共有峰粗筛 / 叠加谱图。
+   剩下还值得占版面的只有两类文字：正在做什么（解析中、检索中）、真出错了。
+   两者都收进这条状态带；内容清空时 CSS 自动把整条收起。 */
+function setStatus(html) {
+  const box = $("sumBox");
+  if (box) box.innerHTML = html || "";
+}
+function clearStatus() {
+  if ($("sumBox")) $("sumBox").innerHTML = "";
+  if ($("warnBox")) $("warnBox").innerHTML = "";
+  STARTUP_ERR = null;      /* 一旦正常出过结果，启动期那条红字就不该再回来 */
+}
+/* 一批文件的前体不在同一窗口时，后端按前体分组、每组各检索一次。
+   以前用一张表列组，现在只在库匹配面板顶上放一排前体小按钮用来切组。
+   只有一组时这排按钮没有意义，直接不显示。 */
+function renderGrpChips(d, cur) {
+  const box = $("grpChips");
+  if (!box) return;
+  const groups = (d && d.mode === "multi" && Array.isArray(d.groups)) ? d.groups : [];
+  if (groups.length < 2) { box.style.display = "none"; box.innerHTML = ""; return; }
+  box.style.display = "";
+  box.innerHTML = groups.map((g, i) => {
+    const p = g.precursor != null ? Number(g.precursor).toFixed(2) : "—";
+    const more = g.n_files > 1 ? `<span style="opacity:.72"> ×${g.n_files}</span>` : "";
+    const tip = tf("grpTip", g.group_no, g.n_files, g.n_peaks)
+      + (g.top1 ? ` · Top-1 ${g.top1}` : "");
+    return `<button type="button" class="chip${i === cur ? " chip--on" : ""}"`
+      + ` data-g="${i}" title="${esc(tip)}">${p}${more}</button>`;
+  }).join("");
+  box.querySelectorAll("button[data-g]").forEach(b => {
+    b.onclick = () => renderCompare(d, Number(b.dataset.g));
+  });
+}
+
+/* 把异常翻成人话：最常见的是后端没启动（fetch 直接 reject） */
+function fmtErr(e) {
+  const m = String((e && e.message) || e || "");
+  if (/Failed to fetch|NetworkError|Load failed|fetch failed/i.test(m)) {
+    return t("backendDown");
+  }
+  return esc(m);
+}
+
+/* ---------------- 通用 ---------------- */
+async function api(path, body) {
+  const opt = body
+    ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)}
+    : {};
+  const r = await fetch(path, opt);
+  if (!r.ok) {
+    let msg = r.status + "";
+    try { const j = await r.json(); msg = j.detail || msg; } catch (e) { msg = (await r.text()).slice(0, 300) || msg; }
+    throw new Error(msg);
+  }
+  return r.json();
+}
+
+
+/* ---------------- 样品比对 ---------------- */
+const MAX_MS2 = 12;
+let FILES = [], FILE = null, MS1_FILE = null, PARSED = null;
+let RUN_MS1 = null, RUN_MS2 = [], SRC = "file";
+let SCANS = {ms1: null, ms2: []}, RUN_TOKEN = 0, RAW_STATUS = null;
+// 前体只按文件走（每格对应一个文件）；粘贴峰列表没有文件，用它自己那一格 #pastePrec
+
+const dz = $("dropzone"), fi = $("fileInput");
+dz.addEventListener("click", () => fi.click());
+dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("over"); });
+dz.addEventListener("dragleave", () => dz.classList.remove("over"));
+dz.addEventListener("drop", e => {
+  e.preventDefault(); dz.classList.remove("over");
+  if (e.dataTransfer.files.length) pickFile(e.dataTransfer.files);
+});
+fi.addEventListener("change", () => { if (fi.files.length) pickFile(fi.files); });
+
+const m1dz = $("ms1Dropzone"), m1fi = $("ms1FileInput");
+m1dz.addEventListener("click", () => m1fi.click());
+m1dz.addEventListener("dragover", e => { e.preventDefault(); m1dz.classList.add("over"); });
+m1dz.addEventListener("dragleave", () => m1dz.classList.remove("over"));
+m1dz.addEventListener("drop", e => {
+  e.preventDefault(); m1dz.classList.remove("over");
+  if (e.dataTransfer.files.length) pickMs1(e.dataTransfer.files[0]);
+});
+m1fi.addEventListener("change", () => { if (m1fi.files.length) pickMs1(m1fi.files[0]); });
+
+const rdz = $("runDropzone"), rfi = $("runFileInput");
+rdz.addEventListener("click", () => rfi.click());
+rdz.addEventListener("dragover", e => { e.preventDefault(); rdz.classList.add("over"); });
+rdz.addEventListener("dragleave", () => rdz.classList.remove("over"));
+rdz.addEventListener("drop", e => {
+  e.preventDefault(); rdz.classList.remove("over");
+  if (e.dataTransfer.files.length) pickRunMs2(e.dataTransfer.files);
+});
+rfi.addEventListener("change", () => { if (rfi.files.length) pickRunMs2(rfi.files); });
+
+const rm1dz = $("runMs1Dropzone"), rm1fi = $("runMs1Input");
+rm1dz.addEventListener("click", () => rm1fi.click());
+rm1dz.addEventListener("dragover", e => { e.preventDefault(); rm1dz.classList.add("over"); });
+rm1dz.addEventListener("dragleave", () => rm1dz.classList.remove("over"));
+rm1dz.addEventListener("drop", e => {
+  e.preventDefault(); rm1dz.classList.remove("over");
+  if (e.dataTransfer.files.length) pickRunMs1(e.dataTransfer.files[0]);
+});
+rm1fi.addEventListener("change", () => { if (rm1fi.files.length) pickRunMs1(rm1fi.files[0]); });
+
+document.querySelectorAll("#srcSwitch .src-btn").forEach(b =>
+  b.addEventListener("click", () => setSrc(b.dataset.src)));
+
+function setSrc(src) {
+  SRC = src;
+  document.querySelectorAll("#srcSwitch .src-btn").forEach(b =>
+    b.classList.toggle("on", b.dataset.src === src));
+  $("srcFile").style.display = src === "file" ? "" : "none";
+  $("srcRun").style.display = src === "run" ? "" : "none";
+  $("srcPaste").style.display = src === "paste" ? "" : "none";
+}
+
+/* ---------------- MS2 逐文件前体（Excel 与 mzML 两个页签共用） ---------------- */
+const CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫";
+const PREC_ST = new Map();     // File → {val:"718.4222", auto:true/false}
+
+function precState(f) {
+  let st = PREC_ST.get(f);
+  if (!st) { st = {val: "", auto: false}; PREC_ST.set(f, st); }
+  return st;
+}
+
+/** 用户手填的前体（自动回填的不算，返回 null）。 */
+function precOf(f) {
+  const st = PREC_ST.get(f);
+  if (!st || st.auto) return null;
+  const v = Number(String(st.val || "").trim());
+  return Number.isFinite(v) && v > 0 ? v : null;
+}
+
+/** 提交用数组：按文件顺序对齐，null = 该文件按自动识别。 */
+function precArr(files) { return files.map(precOf); }
+
+/** 只保留还在列表里的文件，别让 Map 攥着一堆已移除的 File。 */
+function prunePrec() {
+  const live = new Set([...FILES, ...RUN_MS2, MS1_FILE, RUN_MS1].filter(Boolean));
+  [...PREC_ST.keys()].forEach(f => { if (!live.has(f)) PREC_ST.delete(f); });
+}
+
+/**
+ * 渲染 MS2 文件列表：每个文件一块，文件名在上、前体输入在下（序号与文件顺序一一对应）。
+ * opt.ext   用于校验扩展名的正则；opt.cut 被裁掉的个数；opt.note 末尾补充说明。
+ */
+const MS2LIST_STATE = new Map();   // 面板 → {files, opt}，切语言时照原样重画
+function renderMs2List(box, files, opt) {
+  opt = opt || {};
+  MS2LIST_STATE.set(box, {files, opt});
+  if (!files.length) { box.classList.remove("on"); box.innerHTML = ""; return; }
+  const totalBytes = files.reduce((s, f) => s + f.size, 0);
+  const bad = opt.ext ? files.filter(f => !opt.ext.test(f.name)).length : 0;
+  box.classList.add("on");
+  box.innerHTML =
+    `<span class="name">${tf("ms2Files", files.length)}</span> · ${tf("totalSize", fmtSize(totalBytes))}`
+    + (opt.cut ? ` · <span style="color:#b3261e">${tf("overLimit", MAX_MS2, opt.cut)}</span>` : "")
+    + (bad ? ` · <span style="color:#b3261e">${tf("extWarnN", bad)}</span>` : "")
+    + `<div class="ms2-list">${files.map((f, i) => {
+        const st = precState(f);
+        return `<div class="ms2-item">
+          <div class="ms2-head">
+            <span class="ms2-idx">${CIRCLED[i] || (i + 1)}</span>
+            <span class="name">${esc(f.name)}</span>
+            <span class="ms2-meta">· ${fmtSize(f.size)}</span>
+          </div>
+          <label class="ms2-prec">${t("labPrecMz")}
+            <input class="prec-in" type="number" step="0.0001" data-i="${i}"
+                   value="${st.val ? esc(String(st.val)) : ""}"
+                   placeholder="${esc(t("precAutoPh"))}">
+          </label>
+        </div>`;
+      }).join("")}</div>`
+    + (opt.noteKey ? `<div class="sub-cell" style="color:#0f6e56">${t(opt.noteKey)}</div>` : "");
+
+  box.querySelectorAll("input.prec-in").forEach(inp => {
+    const f = files[Number(inp.dataset.i)];
+    if (!f) return;
+    inp.addEventListener("input", () => {
+      const st = precState(f);
+      st.val = inp.value; st.auto = false;   // 手改之后就是人工指定
+    });
+  });
+}
+
+/** 比对完把该文件实际用的前体回填到空框里（标 auto：只显示，不提交）。 */
+function applyAutoPrecs(box, files, rows) {
+  // 按文件名配对：批量接口的 files 只含解析成功的文件，索引对不上 DOM 里的行
+  const pool = new Map();
+  (rows || []).forEach(r => {
+    if (!r || !r.file) return;
+    if (!pool.has(r.file)) pool.set(r.file, []);
+    pool.get(r.file).push(r);
+  });
+  files.forEach(f => {
+    const list = pool.get(f.name);
+    const row = list && list.shift();
+    if (!row || row.error) return;
+    const st = precState(f);
+    if (!st.auto && String(st.val || "").trim()) return;   // 手填的不覆盖
+    const v = row.precursor == null ? NaN : Number(row.precursor);
+    if (!Number.isFinite(v)) return;
+    st.val = v.toFixed(4); st.auto = true;
+  });
+  box.querySelectorAll("input.prec-in").forEach(inp => {
+    if (document.activeElement === inp) return;            // 正在输入的别抢
+    const st = PREC_ST.get(files[Number(inp.dataset.i)]);
+    if (st && st.auto) inp.value = st.val;
+  });
+}
+
+
+function pickFile(list) {
+  FILES = Array.from(list || []);
+  let cut = 0;
+  if (FILES.length > MAX_MS2) { cut = FILES.length - MAX_MS2; FILES = FILES.slice(0, MAX_MS2); }
+  FILE = FILES[0] || null;
+  PARSED = null;
+  // .raw 也收：后端按扩展名分流到直读引擎，和 mzML 一样能在 Excel 页签里混选
+  const okExt = /\.(xlsx|xlsm|csv|txt|tsv|mzml|mzxml|raw)$/i;
+  renderMs2List($("fileInfo"), FILES, {
+    ext: okExt, cut,
+    noteKey: FILES.length > 1 ? "mergeNoteFile" : "",
+  });
+  prunePrec();
+  $("blockPanel").style.display = "none";
+  $("blockTable").innerHTML = ""; $("blockHint").textContent = "";
+  $("resultWrap").style.display = "none"; $("btnReport").disabled = true;
+  $("overlayPanel").style.display = "none";
+}
+
+const SIMPLE_INFO = new Map();     // 单文件信息条 → {file, opt}，切语言时重画
+function paintInfo(box, file, opt) {
+  SIMPLE_INFO.set(box, {file, opt});
+  if (!file) { box.classList.remove("on"); box.innerHTML = ""; return; }
+  box.classList.add("on");
+  box.innerHTML = `<span class="name">${esc(file.name)}</span> · ${fmtSize(file.size)}`
+    + (opt.ext.test(file.name) ? "" : ` · <span style="color:#b3261e">${t(opt.warnKey)}</span>`)
+    + `<div class="sub-cell">${t("ms1OnlySub")}</div>`;
+}
+
+function pickMs1(f) {
+  MS1_FILE = f || null;
+  paintInfo($("ms1FileInfo"), MS1_FILE,
+            {ext: /\.(xlsx|xlsm|csv|txt|tsv|mzml|mzxml|raw)$/i, warnKey: "extWarnShort"});
+  $("resultWrap").style.display = "none"; $("btnReport").disabled = true;
+  $("overlayPanel").style.display = "none";
+}
+
+/* ---------------- mzML / mzXML / RAW 入口（MS1 + MS2 双槽，与 Excel 页一致） ---------------- */
+const RUN_EXT = /\.(mzml|mzxml|raw)$/i;
+const shortScan = id => { const m = String(id).match(/scan=\d+/); return m ? m[0] : String(id); };
+
+function pickRunMs1(f) {
+  RUN_MS1 = f || null;
+  SCANS = {ms1: null, ms2: []};
+  paintInfo($("runMs1Info"), RUN_MS1, {ext: RUN_EXT, warnKey: "extWarnRun"});
+  $("resultWrap").style.display = "none"; $("btnReport").disabled = true;
+  $("overlayPanel").style.display = "none";
+  if (RUN_MS1 || RUN_MS2.length) analyzeRuns(true);
+  else resetRunScan();
+}
+
+function pickRunMs2(list) {
+  RUN_MS2 = Array.from(list || []);
+  let cut = 0;
+  if (RUN_MS2.length > MAX_MS2) { cut = RUN_MS2.length - MAX_MS2; RUN_MS2 = RUN_MS2.slice(0, MAX_MS2); }
+  SCANS = {ms1: null, ms2: []};
+  renderMs2List($("runFileInfo"), RUN_MS2, {
+    ext: RUN_EXT, cut,
+    noteKey: RUN_MS2.length > 1 ? "mergeNoteRun" : "",
+  });
+  prunePrec();
+  $("resultWrap").style.display = "none"; $("btnReport").disabled = true;
+  $("overlayPanel").style.display = "none";
+  if (RUN_MS1 || RUN_MS2.length) analyzeRuns(true);
+  else resetRunScan();
+}
+
+function resetRunScan() {
+  $("scanPanel").style.display = "none";
+  $("scanTable").innerHTML = ""; $("scanHint").textContent = "";
+  $("sumBox").innerHTML = t("runPickFirst");
+}
+
+/* 选文件后自动走：解析扫描 → 比对；改扫描/改参数再点「开始比对」时 reload=false */
+async function analyzeRuns(reload) {
+  if (!RUN_MS1 && !RUN_MS2.length) {
+    alert(t("alertPickRun"));
+    return;
+  }
+  const raws = [RUN_MS1, ...RUN_MS2].filter(f => f && /\.raw$/i.test(f.name));
+  if (raws.length && RAW_STATUS && !RAW_STATUS.available) {
+    $("sumBox").innerHTML = `<div class="notice notice--err">${t("rawMissing")}</div>`;
+    return;
+  }
+
+  const token = ++RUN_TOKEN;
+  $("btnRun").disabled = true;
+  try {
+    if (reload) await loadScans(token);
+    if (token !== RUN_TOKEN) return;
+    await runRuns(token);
+  } catch (e) {
+    if (token === RUN_TOKEN) {
+      $("sumBox").innerHTML = `<div class="notice notice--err">${t("failPrefix")}${fmtErr(e)}</div>`;
+    }
+  } finally {
+    if (token === RUN_TOKEN) $("btnRun").disabled = false;
+  }
+}
+
+async function loadScans(token) {
+  const slots = [];
+  if (RUN_MS1) slots.push(["ms1", RUN_MS1]);
+  RUN_MS2.forEach(f => slots.push(["ms2", f]));
+  if (!slots.length) { SCANS = {ms1: null, ms2: []}; renderScanTable(); return; }
+
+  const fd = new FormData();
+  slots.forEach(([, f]) => fd.append("files", f, f.name));
+  const hasRaw = slots.some(([, f]) => /\.raw$/i.test(f.name));
+  $("sumBox").innerHTML = hasRaw ? t("converting") : t("parsingScans");
+
+  const r = await fetch("/api/scan_list", {method: "POST", body: fd});
+  if (!r.ok) {
+    let msg = t("parseFailed");
+    try { const j = await r.json(); msg = j.detail || msg; } catch (e) {}
+    throw new Error(msg);
+  }
+  const d = await r.json();
+  const out = {ms1: null, ms2: []};
+  (d.files || []).forEach((item, i) => {
+    const slot = slots[i] ? slots[i][0] : "ms2";
+    const rec = Object.assign({}, item, {fileObj: slots[i] ? slots[i][1] : null});
+    if (slot === "ms1") {
+      // MS1 槽默认取「MS1 扫描里 TIC 最大的那条」，否则用服务端的自动选择
+      const ms1s = (item.scans || []).filter(s => s.ms_level === 1 && s.n_peaks > 0);
+      if (ms1s.length) {
+        // 基峰强度优先（噪声扫描的 TIC 会被几百个噪声点顶高），其次 TIC
+        rec.chosen = ms1s.slice().sort((a, b) =>
+          ((b.bpi || 0) - (a.bpi || 0)) || ((b.tic || 0) - (a.tic || 0)))[0].scan_id;
+      }
+      out.ms1 = rec;
+    } else {
+      out.ms2.push(rec);
+    }
+  });
+  if (token !== RUN_TOKEN) return;
+  SCANS = out;
+  renderScanTable();
+}
+
+function renderScanTable() {
+  const rows = [];
+  if (SCANS.ms1) rows.push({slot: "MS1", rec: SCANS.ms1});
+  SCANS.ms2.forEach(rec => rows.push({slot: "MS2", rec}));
+  if (!rows.length) {
+    $("scanPanel").style.display = "none";
+    $("scanTable").innerHTML = ""; $("scanHint").textContent = "";
+    return;
+  }
+  $("scanPanel").style.display = "";
+  $("scanTable").innerHTML = `<table class="tbl"><thead><tr>
+      <th>${t("thUse")}</th><th>${t("thFile")}</th><th>${t("thScan")}</th>
+      <th class="num">${t("thPrec")}</th><th class="num">${t("thPeaks")}</th>
+    </tr></thead><tbody>${rows.map((row, i) => {
+      const rec = row.rec;
+      if (!rec.ok) {
+        return `<tr><td><span class="tag-pill">${row.slot}</span></td>
+          <td><div class="name-cell">${esc(rec.file)}</div></td>
+          <td colspan="3"><span style="color:#b3261e">${esc(rec.error || t("parseFailed"))}</span></td></tr>`;
+      }
+      const scans = rec.scans || [];
+      const cur = scans.find(s => s.scan_id === rec.chosen) || {};
+      const opts = scans.map(s =>
+        `<option value="${esc(s.scan_id)}"${s.scan_id === rec.chosen ? " selected" : ""}>`
+        + `${esc(shortScan(s.scan_id))} · MS${s.ms_level ?? "?"}`
+        + `${s.precursor != null ? ` · ${Number(s.precursor).toFixed(4)}` : " · " + t("noPrec")}</option>`).join("");
+      const conv = rec.convert
+        ? `<div class="sub-cell" style="color:#0f6e56">${rec.convert.converted ? t("converted") : t("cachedMzml")}`
+          + `${rec.convert.tool ? " · " + esc(rec.convert.tool) : ""}`
+          + `${rec.convert.elapsed_ms != null ? " · " + Math.round(rec.convert.elapsed_ms) + " ms" : ""}</div>`
+        : "";
+      return `<tr>
+        <td><span class="tag-pill">${row.slot}</span></td>
+        <td><div class="name-cell">${esc(rec.file)}</div>
+            <div class="sub-cell">${esc(rec.format || "")} · ${tf("nScans", rec.n_scans)}${rec.truncated ? t("truncatedList") : ""}</div>
+            ${conv}</td>
+        <td><select class="scan-sel" data-row="${i}">${opts}</select></td>
+        <td class="num">${cur.precursor != null ? Number(cur.precursor).toFixed(4) : "—"}</td>
+        <td class="num">${cur.n_peaks != null ? cur.n_peaks : "—"}</td>
+      </tr>`;
+    }).join("")}</tbody></table>`;
+
+  const nOk = rows.filter(r => r.rec.ok).length;
+  $("scanHint").textContent = tf("scanHint", nOk, rows.length)
+    + (rows.some(r => r.rec.truncated) ? t("scanTruncHint") : "");
+  $("scanTable").querySelectorAll("select.scan-sel").forEach(sel =>
+    sel.addEventListener("change", () => {
+      const row = rows[Number(sel.dataset.row)];
+      if (row) row.rec.chosen = sel.value;
+      analyzeRuns(false);
+    }));
+}
+
+async function runRuns(token) {
+  const ms2 = SCANS.ms2.filter(r => r.ok && r.fileObj);
+  const ms1 = (SCANS.ms1 && SCANS.ms1.ok) ? SCANS.ms1 : null;
+  if (!ms2.length && !ms1) throw new Error(t("noSpectrumOk"));
+
+  const precTol = Number($("mainPrecTol").value) || 0.05;
+  const fragTol = Number($("mainFragTol").value) || 0.02;
+
+  const fd = new FormData();
+  if (ms1) fd.append("ms1_file", ms1.fileObj, ms1.file);
+  ms2.forEach(r => fd.append("ms2_files", r.fileObj, r.file));
+  if (ms1 && ms1.chosen) fd.append("ms1_scan", String(ms1.chosen));
+  if (ms2.length) fd.append("ms2_scans", JSON.stringify(ms2.map(r => r.chosen || "")));
+  // 前体只按文件走：每个文件下方那一格（留空 = 用选中扫描自己的前体）
+  if (ms2.length) fd.append("ms2_precursors", JSON.stringify(precArr(ms2.map(r => r.fileObj))));
+  fd.append("frag_tol", fragTol);
+  fd.append("prec_tol", precTol);
+  fd.append("min_support", "0.5");
+  fd.append("conditions", JSON.stringify(readCond()));
+
+  $("sumBox").innerHTML = ms1
+    ? tf("runCompareMs1", ms2.length)
+    : tf("runCompare", ms2.length, ms2.length > 1 ? t("consensusTag") : "");
+
+  const r = await fetch("/api/import_batch", {method: "POST", body: fd});
+  if (!r.ok) {
+    let msg = t("runFailed");
+    try { const j = await r.json(); msg = j.detail || msg; } catch (e) {}
+    throw new Error(msg);
+  }
+  const data = await r.json();
+  if (token !== RUN_TOKEN) return;
+  PARSED = data;
+  applyAutoPrecs($("runFileInfo"), RUN_MS2, data.files);
+  $("blockPanel").style.display = "none";
+  $("blockTable").innerHTML = ""; $("blockHint").textContent = "";
+  renderCompare(data);
+}
+
+/* .raw 转换器探测：缺失时在页面上给出安装指引 */
+async function loadRawStatus(force) {
+  try {
+    RAW_STATUS = await api("/api/raw_status" + (force ? "?force=1" : ""));
+  } catch (e) {
+    RAW_STATUS = null;
+  }
+  const box = $("rawNotice");
+  if (!RAW_STATUS || RAW_STATUS.available) {
+    box.style.display = "none"; box.innerHTML = "";
+    return;
+  }
+  box.style.display = "";
+  box.innerHTML = t("rawNoticeHtml");
+  const link = $("rawReprobe");
+  if (link) link.onclick = e => { e.preventDefault(); loadRawStatus(true); };
+}
+
+function resetUI(msg) {
+  FILE = null; FILES = []; MS1_FILE = null; PARSED = null;
+  RUN_MS1 = null; RUN_MS2 = []; SCANS = {ms1: null, ms2: []}; RUN_TOKEN++;
+  PREC_ST.clear();
+  fi.value = ""; rfi.value = ""; m1fi.value = ""; rm1fi.value = "";
+  $("fileInfo").classList.remove("on"); $("fileInfo").innerHTML = "";
+  $("ms1FileInfo").classList.remove("on"); $("ms1FileInfo").innerHTML = "";
+  $("runFileInfo").classList.remove("on"); $("runFileInfo").innerHTML = "";
+  $("runMs1Info").classList.remove("on"); $("runMs1Info").innerHTML = "";
+  $("scanPanel").style.display = "none";
+  $("scanTable").innerHTML = ""; $("scanHint").textContent = "";
+  $("blockPanel").style.display = "none";
+  $("blockTable").innerHTML = ""; $("blockHint").textContent = "";
+  // 正常情况下结果区不显示状态条；只有传了 msg（出错/提示）才写内容
+  $("sumBox").innerHTML = msg || "";
+  $("warnBox").innerHTML = "";
+  $("grpChips").style.display = "none"; $("grpChips").innerHTML = "";
+  $("headRow").style.display = "none";
+  $("sumVerdict").style.display = "none"; $("sumVerdict").innerHTML = "";
+  $("resultWrap").style.display = "none"; $("btnReport").disabled = true;
+  $("overlayPanel").style.display = "none";
+}
+
+$("btnReset").onclick = () => {
+  $("peaks").value = ""; $("pastePrec").value = "";
+  resetUI();
+  $("impLegend").innerHTML = ""; $("impChartInfo").textContent = "";
+  drawSpectrum($("impChart"), []);
+};
+
+// 实验条件：随请求提交，仅作记录与溯源，不参与打分
+const COND_DEFAULT = {
+  cIonSource: "DART", cAnalyzer: "Orbitrap", cMethod: "Methylation",
+  cAgent: "TMAH", cWorkMode: "Positive", cGas: "He", cTemp: "400",
+};
+
+function readCond() {
+  return {
+    ion_source: $("cIonSource").value,
+    analyzer: $("cAnalyzer").value,
+    method: $("cMethod").value,
+    methylation_agent: $("cAgent").value,
+    work_mode: $("cWorkMode").value,
+    work_gas: $("cGas").value,
+    temperature: $("cTemp").value,
+  };
+}
+
+const COND_ORDER = ["ion_source", "analyzer", "method", "methylation_agent",
+                    "work_mode", "work_gas", "temperature"];
+
+function condTags(c) {
+  if (!c) return "";
+  const unit = {temperature: " °C"};
+  return COND_ORDER.filter(k => c[k]).map(k =>
+    `<span class="cond-tag">${esc(c[k] + (unit[k] || ""))}</span>`).join("");
+}
+
+$("btnCondReset").onclick = () => {
+  Object.entries(COND_DEFAULT).forEach(([id, v]) => { $(id).value = v; });
+};
+
+async function runPair() {
+  const precTol = Number($("mainPrecTol").value) || 0.05;
+  const fragTol = Number($("mainFragTol").value) || 0.02;
+  const fd = new FormData();
+  FILES.forEach(f => fd.append("ms2_files", f, f.name));
+  if (MS1_FILE) fd.append("ms1_file", MS1_FILE, MS1_FILE.name);
+  if (FILES.length) fd.append("ms2_precursors", JSON.stringify(precArr(FILES)));
+  fd.append("frag_tol", fragTol);
+  fd.append("prec_tol", precTol);
+  fd.append("min_support", "0.5");
+  fd.append("conditions", JSON.stringify(readCond()));
+  const n = FILES.length;
+  $("sumBox").innerHTML = MS1_FILE
+    ? tf("pairParsing", n)
+    : tf("pairParsing2", n);
+  const r = await fetch("/api/import_batch", {method: "POST", body: fd});
+  if (!r.ok) {
+    let msg = t("batchFailed");
+    try { const j = await r.json(); msg = j.detail || msg; } catch (e) {}
+    throw new Error(msg);
+  }
+  PARSED = await r.json();
+  applyAutoPrecs($("fileInfo"), FILES, PARSED.files);
+  $("blockPanel").style.display = "none";
+  $("blockTable").innerHTML = ""; $("blockHint").textContent = "";
+  renderCompare(PARSED);
+}
+
+async function runExcel(block) {
+  if (!FILE) { alert(t("alertPickExcel")); return; }
+  // 前体只有一处来源：这个文件下方那一格（留空 = 按谱块标题/前体行自动识别）
+  const prec = precOf(FILE);
+  const precTol = Number($("mainPrecTol").value) || 0.05;
+  const fragTol = Number($("mainFragTol").value) || 0.02;
+  const fd = new FormData();
+  fd.append("file", FILE, FILE.name);
+  if (block != null) {
+    // 指定谱块时前体以该块标题为准
+    fd.append("block", String(block));
+  } else if (prec != null) {
+    fd.append("precursor_mz", prec);
+  }
+  fd.append("frag_tol", fragTol);
+  fd.append("prec_tol", precTol);
+  fd.append("conditions", JSON.stringify(readCond()));
+  $("sumBox").innerHTML = block != null ? tf("switchingBlock", esc(String(block + 1))) : t("parsing");
+  const r = await fetch("/api/import_excel", {method: "POST", body: fd});
+  if (!r.ok) {
+    let msg = t("importFailed");
+    try { const j = await r.json(); msg = j.detail || msg; } catch (e) {}
+    throw new Error(msg);
+  }
+  PARSED = await r.json();
+  applyAutoPrecs($("fileInfo"), [FILE], [{file: FILE.name, precursor: PARSED.precursor_used}]);
+  if (block != null) {
+    // 切谱块后把该块的前体显示到这一格（标 auto：只看不提交，下一轮仍以块标题为准）
+    const st = precState(FILE);
+    st.val = PARSED.precursor_used != null ? Number(PARSED.precursor_used).toFixed(4) : "";
+    st.auto = true;
+    const inp = $("fileInfo").querySelector("input.prec-in");
+    if (inp) inp.value = st.val;
+  }
+  renderCompare(PARSED);
+  renderBlockList(PARSED);
+}
+
+function renderBlockList(d) {
+  const blocks = d.blocks || [];
+  const many = blocks.length > 1;
+  $("blockPanel").style.display = many ? "" : "none";
+  if (!many) { $("blockTable").innerHTML = ""; $("blockHint").textContent = ""; return; }
+  const cur = d.block_used;
+  const multiSheet = new Set(blocks.map(b => b.sheet)).size > 1;
+  $("blockTable").innerHTML = `<table class="tbl"><thead><tr>
+      <th>#</th><th>${t("thBlockCol")}</th>
+      <th class="num">${t("labPrecMz")}</th><th class="num">${t("thPeaks")}</th>
+    </tr></thead><tbody>${blocks.map(b => `
+      <tr class="clickable${b.index === cur ? " on" : ""}" data-block="${b.index}">
+        <td class="num">${b.index + 1}</td>
+        <td><div class="name-cell">${esc(b.title || "—")}</div>
+            <div class="sub-cell">${multiSheet ? esc(b.sheet) + " · " : ""}${esc(b.name || t("unnamed"))}</div></td>
+        <td class="num">${b.precursor != null ? Number(b.precursor).toFixed(4) : "—"}</td>
+        <td class="num">${b.n_peaks}</td>
+      </tr>`).join("")}</tbody></table>`;
+  $("blockHint").textContent = tf("blockHint", blocks.length, cur + 1);
+  $("blockTable").querySelectorAll("tr[data-block]").forEach(tr =>
+    tr.addEventListener("click", () => {
+      $("btnRun").disabled = true;
+      runExcel(Number(tr.dataset.block))
+        .catch(e => { $("sumBox").innerHTML = `<div class="notice notice--err">${t("failPrefix")}${fmtErr(e)}</div>`; })
+        .finally(() => { $("btnRun").disabled = false; });
+    }));
+}
+
+$("btnRun").onclick = async () => {
+  const precTol = Number($("mainPrecTol").value) || 0.05;
+  const fragTol = Number($("mainFragTol").value) || 0.02;
+  $("btnRun").disabled = true;
+  try {
+    if (SRC === "run") {
+      if (!RUN_MS1 && !RUN_MS2.length) { alert(t("alertPickRun")); return; }
+      // 已有扫描列表就直接重跑（改前体/容差后不用再解析一遍），否则先解析扫描
+      await analyzeRuns(!SCANS.ms1 && !SCANS.ms2.length);
+    } else if (SRC === "file") {
+      if (!FILES.length && !MS1_FILE) { alert(t("alertPickMs2")); return; }
+      // 单个 MS2 且没有 MS1：走原单文件流程（保留「谱块」选择器）
+      if (FILES.length === 1 && !MS1_FILE) await runExcel(null);
+      else await runPair();
+    } else {
+      const peaks = parsePeaks($("peaks").value);
+      if (!peaks.length) { alert(t("alertPeaks")); return; }
+      const pv = $("pastePrec").value.trim();
+      const prec = pv ? Number(pv) : null;
+      $("sumBox").innerHTML = t("searching");
+      const ms2 = prec != null
+        ? await api("/api/search_ms2", {precursor_mz: prec, peaks,
+              prec_tol: precTol, frag_tol: fragTol, top_n: 10})
+        : null;
+      const ms1 = await api("/api/search_ms1", {peaks, peak_tol: precTol, top_n: 8});
+      const maxI = Math.max(...peaks.map(p => p.intensity)) || 1;
+      renderCompare({
+        file: t("pastedName"), pasted: true, size_bytes: null, sheet: "—", header_row: null, sheets: [],
+        n_peaks: peaks.length,
+        peaks: peaks.map(p => ({mz: p.mz, intensity: p.intensity,
+          norm: +(p.intensity / maxI * 100).toFixed(1), note: ""})),
+        precursor_used: prec, precursor_source: prec != null ? t("manEnter") : "",
+        level_used: prec != null ? "MS2" : "MS1",
+        frag_tol: fragTol, prec_tol: precTol, warnings: [],
+        conditions: readCond(),
+        ms1: ms1, ms2: ms2, elapsed_ms: null
+      });
+    }
+  } catch (e) {
+    $("sumBox").innerHTML = `<div class="notice notice--err">${t("failPrefix")}${fmtErr(e)}</div>`;
+  } finally {
+    $("btnRun").disabled = false;
+  }
+};
+
+function renderCompare(d, gi) {
+  // 多前体模式：整批结果里一次只看一组，gi 是当前组（0-based）
+  const multi = d.mode === "multi" && (d.groups || []).length > 0;
+  const cur = multi ? Math.min(Math.max(gi || 0, 0), d.groups.length - 1) : 0;
+  const g = multi ? d.groups[cur] : null;
+  // view = 当前要展示的那条谱（单组模式下就是 d 自己）
+  const view = g ? Object.assign({}, d, {
+    peaks: g.peaks, n_peaks: g.peaks.length, ms2: g.ms2,
+    precursor_used: g.precursor, level_used: g.precursor != null ? "MS2" : "MS1",
+  }) : d;
+  const prec = view.precursor_used;
+  const isRun = d.kind === "run" || !!d.format;
+  LAST_VIEW = {d, gi: cur, view};   /* 切语言时照这份状态整体重画；导出报告也用它 */
+  LAST_OVERLAY = null;            /* 重画后先只显示样品谱 */
+
+  // 结果区只显示三块：MS2 库匹配、MS1 共有峰粗筛、叠加谱图。
+  // 原来那几张表（按前体分组、参与比对的 MS2 文件、解析信息、峰表）按需求去掉。
+  clearStatus();
+  // 警告只在「真有文件失败」时露出来（解析失败、整批没出结果），
+  // 像「前体不在同一窗口，已分组比对」这种说明性文字不再占版面。
+  const failed = (d.files || []).filter(f => f && f.ok === false);
+  const warnList = d.warnings || [];
+  if (failed.length) {
+    $("warnBox").innerHTML = failed.map(f =>
+      `<div class="notice notice--err">${esc(f.file || "")}${t("errColon")}${esc(f.error || t("parseFailed"))}</div>`).join("");
+  } else if (!d.ms2 && !d.ms1 && warnList.length) {
+    $("warnBox").innerHTML = warnList.map(w =>
+      `<div class="notice notice--warn">${esc(w)}</div>`).join("");
+  }
+  renderGrpChips(d, multi ? cur : -1);
+  renderBatchVerdict(d);
+
+  $("resultWrap").style.display = "";
+  $("btnReport").disabled = false;
+  renderMS2Box(view.ms2, view);
+  renderMS1Box(d.ms1);
+  $("overlayPanel").style.display = "";
+  drawSpectrum($("impChart"), [{label: t("legendSample"), color: C_QUERY, peaks: view.peaks.map(p => ({mz: p.mz, intensity: p.norm}))}]);
+  $("impLegend").innerHTML = `<span><i class="dot" style="background:${C_QUERY}"></i>${t("legendSample")}</span>`;
+  $("impChartInfo").textContent = tf("chartSample", view.n_peaks)
+    + (isRun ? tf("runTag", d.format, d.scan_used) : "")
+    + (prec != null ? tf("chartPrec", Number(prec).toFixed(4)) : "");
+
+  // 切组由上方那排前体小按钮负责（renderGrpChips），这里不再绑表格行
+  // 前体只回填到「有文件的那一格」（MS2 列表里），由 applyAutoPrecs 完成；
+  // 粘贴模式没有文件，用户填的 pastePrec 保持原样，不再有全局前体框可污染下一轮。
+}
+
+/* ===== 整批整体判定 =====
+   把所有 MS2 前体组的 Top-1 汇总：得票的物质就是「这个样品是什么」，
+   百分比 = 它占的加权份额（每组按自己 Top-1 的整体分加权），所以 6/6 一致就是 100%，
+   而 9 组里只有 4 组指向同一个物质、且那几组分数还低时，百分比会明显低于 50%。
+   单文件没有「批」可比，就直接用这条谱的整体分当百分比。 */
+function batchVerdict(d) {
+  const groups = (d.mode === "multi" && Array.isArray(d.groups)) ? d.groups : [];
+  if (!groups.length) {
+    const res = ((d.ms2 || {}).results) || [];
+    if (!res.length) return null;
+    const top = res[0];
+    return {name: top.name, zh: top.name_zh, pct: Math.round(overallScore(top) * 100),
+            n: 1, total: 1, single: true};
+  }
+  const votes = new Map();
+  let total = 0, counted = 0;
+  groups.forEach(g => {
+    const rs = ((g.ms2 || {}).results) || [];
+    if (!rs.length) return;
+    const top = rs[0], ov = overallScore(top);
+    total += ov; counted += 1;
+    const cur = votes.get(top.name) || {ov: 0, n: 0, zh: top.name_zh};
+    cur.ov += ov; cur.n += 1; votes.set(top.name, cur);
+  });
+  if (!total || !counted) return null;
+  const [name, v] = [...votes.entries()].sort((a, b) => b[1].ov - a[1].ov)[0];
+  return {name, zh: v.zh, pct: Math.round(v.ov / total * 100), n: v.n, total: counted, single: false};
+}
+/* 整体判定那句话（胶囊的 title 与导出报告里的说明共用） */
+function verdictDetail(v) {
+  return v.single
+    ? tf("verdictSingleTitle", v.pct)
+    : tf("verdictMultiTitle", v.total, v.n, v.name, v.pct);
+}
+function renderBatchVerdict(d) {
+  const row = $("headRow"), box = $("sumVerdict");
+  const v = batchVerdict(d);
+  const chipsShown = $("grpChips").children.length > 0;
+  if (!v) {
+    box.style.display = "none"; box.innerHTML = "";
+    row.style.display = chipsShown ? "" : "none";
+    return;
+  }
+  box.style.display = "";
+  box.title = verdictDetail(v);
+  box.innerHTML = `${t("verdictLabel")} <b>${esc(v.name)}</b>`
+    + (v.zh && LANG === "zh" ? `<span class="zh">${esc(v.zh)}</span>` : "")
+    + `<span class="pct">${v.pct}%</span>`;
+  row.style.display = "";
+}
+
+/* 单个候选物质的整体分：只由它自己这条库谱的证据决定
+   余弦是主项；库谱若标注了诊断峰，命中率会把它往下压（全中不扣、全没中 ×0.8）。
+   没标注诊断峰的化合物不做调整——不能因为「数据缺」就当它命中率 0。 */
+function overallScore(r) {
+  const cos = Number(r.score) || 0;
+  if (!r.n_diag) return cos;
+  const rate = (r.diag_matched || 0) / r.n_diag;
+  return cos * (0.8 + 0.2 * rate);
+}
+
+function renderMS2Box(ms2, d) {
+  const box = $("ms2Box");
+  if (!ms2) {
+    box.innerHTML = d && d.kind === "batch"
+      ? `<div class="notice notice--warn">${tf("noMs2Batch", d.ms1_info ? t("onlyMs1Given") : "")}</div>`
+      : `<div class="notice notice--warn">${tf("noMs2Paste",
+          d && d.pasted ? t("fillPastePrec") : t("fillFilePrec"))}</div>`;
+    return;
+  }
+  if (!ms2.results.length) { box.innerHTML = `<div class="empty">${t("noLib")}</div>`; return; }
+  box.innerHTML = `
+    <table class="tbl"><thead><tr>
+      <th class="num">#</th><th>${t("thCosine")}</th><th>${t("thCompound")}</th>
+      <th class="num">${t("thMatched")}</th><th class="num">${t("thDiag")}</th><th>${t("thSource")}</th>
+    </tr></thead><tbody>${ms2.results.map((r, i) => `
+      <tr class="clickable" data-sid="${r.spectrum_id}">
+        <td class="num">${i + 1}</td>
+        <td><div class="score"><div class="bar"><i style="width:${Math.round(r.score * 100)}%"></i></div><b>${r.score.toFixed(3)}</b></div></td>
+        <td><div class="name-cell">${esc(r.name)}${
+              r.quality === "no_intensity"
+                ? ` <span class="tag-warn" title="${esc(t("noIntensityTip"))}">${t("noIntensity")}</span>`
+                : ""}</div>${LANG === "zh" ? `<div class="sub-cell">${esc(r.name_zh)}</div>` : ""}</td>
+        <td class="num">${r.n_matched}/${r.n_query}</td>
+        <td class="num">${r.n_diag ? `${r.diag_matched}/${r.n_diag}` : "—"}</td>
+        <td class="sub-cell">${esc(r.source_sheet)}</td>
+      </tr>`).join("")}</tbody></table>
+    <div class="hint">${t("ms2Hint")}</div>`;
+  box.querySelectorAll("tr[data-sid]").forEach(tr => tr.onclick = () => {
+    const r = ms2.results.find(x => x.spectrum_id === Number(tr.dataset.sid));
+    showOverlay("impChart", "impLegend", "impChartInfo", r.spectrum_id, r.name, d);
+  });
+}
+
+function renderMS1Box(ms1) {
+  const box = $("ms1Box");
+  if (!ms1 || !ms1.results.length) { box.innerHTML = `<div class="empty">${t("noResult")}</div>`; return; }
+  box.innerHTML = `
+    <table class="tbl"><thead><tr>
+      <th class="num">#</th><th class="num">${t("thShared")}</th><th>${t("thCompound")}</th>
+      <th class="num">${t("thMatch")}</th><th>${t("thSource")}</th>
+    </tr></thead><tbody>${ms1.results.map((r, i) => `
+      <tr><td class="num">${i + 1}</td>
+        <td class="num"><b>${r.score.toFixed(3)}</b></td>
+        <td><div class="name-cell">${esc(r.name)}${
+              r.quality === "no_intensity"
+                ? ` <span class="tag-warn" title="${esc(t("noIntensityTip"))}">${t("noIntensity")}</span>`
+                : ""}</div>${LANG === "zh" ? `<div class="sub-cell">${esc(r.name_zh)}</div>` : ""}</td>
+        <td class="num">${r.n_matched}/${r.n_query}</td>
+        <td class="sub-cell">${esc(r.source_sheet)}</td></tr>`).join("")}</tbody></table>
+    <div class="hint">${t("ms1Hint")}</div>`;
+}
+
+async function showOverlay(canvasId, legendId, infoId, sid, name, d) {
+  LAST_OVERLAY = {canvasId, legendId, infoId, sid, name, d};
+  const s = await api("/api/spectrum/" + sid);
+  drawSpectrum($(canvasId), [
+    {label: t("legendSample"), color: C_QUERY, peaks: (d.peaks || []).map(p => ({mz: p.mz, intensity: p.norm}))},
+    {label: tf("legendLib", s.name), color: C_LIB, peaks: s.peaks.map(p => ({mz: p.mz, intensity: p.norm}))}
+  ]);
+  $(legendId).innerHTML =
+    `<span><i class="dot" style="background:${C_QUERY}"></i>${t("legendSample")}</span>
+     <span><i class="dot" style="background:${C_LIB}"></i>${tf("legendLib", esc(name))}</span>`;
+  $(infoId).textContent = tf("overlayInfo", s.sid, s.level,
+    s.prec ? s.prec.toFixed(4) : "—", s.file, s.sheet, s.peaks.length);
+}
+
+/* ---------------- 粘贴峰列表 ---------------- */
+function parsePeaks(text) {
+  const out = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    const nums = line.replace(/[,;\t]+/g, " ").split(/\s+/).map(Number).filter(Number.isFinite);
+    if (!nums.length) continue;
+    out.push({mz: nums[0], intensity: nums.length > 1 ? nums[1] : 100});
+  }
+  return out;
+}
+
+$("btnExMs2").onclick = async () => {
+  const ex = await api("/api/example/ms2_kestose");
+  setSrc("paste");
+  $("pastePrec").value = ex.precursor.toFixed(4);
+  $("peaks").value = ex.peaks.map(p => `${p.mz.toFixed(4)} ${p.intensity}`).join("\n");
+  $("sumBox").innerHTML = tf("filledMs2", esc(ex.name), ex.peaks.length);
+};
+$("btnExMs1").onclick = async () => {
+  const ex = await api("/api/example/ms1_amylose");
+  setSrc("paste");
+  $("pastePrec").value = "";
+  $("peaks").value = ex.peaks.map(p => `${p.mz.toFixed(4)} ${p.intensity}`).join("\n");
+  $("sumBox").innerHTML = tf("filledMs1", esc(ex.name), ex.peaks.length);
+};
+
+/* ---------------- 导出报告 ---------------- */
+/* 报告内容＝当前屏幕上的这一组：样品信息 + 实验条件 + 整体判定 + MS2 名单 + MS1 粗筛。
+   服务端只排版，文案随 LANG 走，所以导出的语言与界面一致。 */
+function reportHit(h) {
+  return {name: h.name, name_zh: h.name_zh, score: h.score,
+          n_matched: h.n_matched, n_query: h.n_query,
+          n_diag: h.n_diag, diag_matched: h.diag_matched,
+          quality: h.quality, source_sheet: h.source_sheet};
+}
+
+function reportPayload(fmt) {
+  const {d, view} = LAST_VIEW;
+  const v = batchVerdict(d);
+  const names = (d.files || []).map(f => f && f.file).filter(Boolean);
+  const file = names.length
+    ? names.slice(0, 6).join(", ") + (names.length > 6 ? " …" : "")
+    : (d.pasted ? t("pastedName") : (view.file || ""));
+  const scan = d.format ? `${d.format} ${d.scan_used ?? ""}`.trim() : "";
+  return {
+    format: fmt, lang: LANG,
+    meta: {file, n_peaks: view.n_peaks,
+           precursor: view.precursor_used == null ? null : view.precursor_used,
+           level: view.level_used || "", frag_tol: d.frag_tol, prec_tol: d.prec_tol,
+           scan: scan || null},
+    conditions: d.conditions || {},
+    verdict: v ? {name: v.name, zh: v.zh, pct: v.pct, detail: verdictDetail(v)} : null,
+    ms2: view.ms2 ? (view.ms2.results || []).map(reportHit) : null,
+    ms1: d.ms1 ? (d.ms1.results || []).map(reportHit) : null,
+  };
+}
+
+async function exportReport(fmt) {
+  if (!LAST_VIEW) return;
+  const btn = $("btnReport");
+  btn.disabled = true;
+  setStatus(`<div class="notice">${t("exporting")}</div>`);
+  try {
+    const r = await fetch("/api/report", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(reportPayload(fmt))});
+    if (!r.ok) {
+      let msg = r.status + "";
+      try { const j = await r.json(); msg = j.detail || msg; } catch (e) {}
+      throw new Error(msg);
+    }
+    const blob = await r.blob();
+    const hit = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") || "");
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = hit ? hit[1] : `glyco_report.${fmt}`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    clearStatus();
+  } catch (e) {
+    $("warnBox").innerHTML =
+      `<div class="notice notice--err">${t("exportFail")}${t("errColon")}${fmtErr(e)}</div>`;
+  } finally {
+    btn.disabled = !LAST_VIEW;
+  }
+}
+
+const expMenu = $("expMenu");
+$("btnReport").onclick = () => {
+  if (!$("btnReport").disabled) expMenu.hidden = !expMenu.hidden;
+};
+expMenu.querySelectorAll("button").forEach(b => b.onclick = () => {
+  expMenu.hidden = true;
+  exportReport(b.dataset.fmt);
+});
+document.addEventListener("click", e => {
+  if (!expMenu.hidden && !e.target.closest(".exp-wrap")) expMenu.hidden = true;
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") expMenu.hidden = true; });
+
+/* ---------------- 画图 ---------------- */
+function drawSpectrum(canvas, series) {
+  const ctx = canvas.getContext("2d");
+  canvas._series = series;          /* 记住最后一次内容，窗口缩放时按新宽度重画 */
+  /* 画布按「显示宽度 × DPR」重设。谱图挪到右栏后列宽只有原来的六成，
+     若仍按 1100 的固定属性画、再被 CSS 压到 700，坐标轴上的 12px 字会缩成 8px。 */
+  const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+  const cssW = Math.max(320, Math.round(canvas.clientWidth || canvas.width || 900));
+  const cssH = Math.max(200, Math.round(cssW * 0.34));
+  if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+  }
+  canvas.style.height = cssH + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const W = cssW, H = cssH;
+  const padL = 52, padR = 18, padT = 22, padB = 40;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+  const all = series.flatMap(s => s.peaks.map(p => p.mz));
+  if (!all.length) {
+    ctx.fillStyle = "#67707c"; ctx.font = "14px sans-serif";
+    ctx.fillText(t("noPeaksDraw"), padL, H / 2);
+    return;
+  }
+  let min = Math.min(...all), max = Math.max(...all);
+  const span = Math.max(max - min, 2.0);
+  min -= span * 0.03; max += span * 0.03;
+  const x = mz => padL + (mz - min) / (max - min) * (W - padL - padR);
+  const y = it => H - padB - Math.min(it, 100) / 100 * (H - padT - padB);
+
+  ctx.strokeStyle = "#e4f0fc"; ctx.lineWidth = 1;
+  ctx.fillStyle = "#67707c"; ctx.font = "13px ui-monospace, Consolas, monospace";
+  for (const v of [0, 25, 50, 75, 100]) {
+    ctx.beginPath(); ctx.moveTo(padL, y(v)); ctx.lineTo(W - padR, y(v)); ctx.stroke();
+    ctx.fillText(v + "%", 12, y(v) + 4);
+  }
+  const steps = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
+  const step = steps.find(s => (max - min) / s <= 9) || 1000;
+  ctx.strokeStyle = "#eef4fb";
+  for (let v = Math.ceil(min / step) * step; v <= max; v += step) {
+    ctx.beginPath(); ctx.moveTo(x(v), padT); ctx.lineTo(x(v), H - padB); ctx.stroke();
+    ctx.fillStyle = "#67707c";
+    ctx.fillText(v.toFixed(0), x(v) - 12, H - 16);
+  }
+  ctx.fillText("m/z", W - padR - 24, H - 16);
+
+  ctx.strokeStyle = "#c2ccd9";
+  ctx.beginPath(); ctx.moveTo(padL, H - padB); ctx.lineTo(W - padR, H - padB); ctx.stroke();
+
+  series.forEach(s => {
+    ctx.strokeStyle = s.color; ctx.lineWidth = 1.8;
+    s.peaks.forEach(p => {
+      ctx.beginPath(); ctx.moveTo(x(p.mz), H - padB);
+      ctx.lineTo(x(p.mz), y(p.intensity)); ctx.stroke();
+    });
+  });
+}
+
+
+/* ---------------- 中英切换 ---------------- */
+function syncLangBtn() {
+  const b = $("langBtn");
+  if (!b) return;
+  b.textContent = LANG === "en" ? "中文" : "EN";
+  b.title = LANG === "en" ? "切换到中文" : "Switch to English";
+  b.setAttribute("aria-label", b.title);
+}
+
+function paintStartupErr() {
+  if (!STARTUP_ERR) return;
+  $("sumBox").innerHTML =
+    `<div class="notice notice--err">${tf(STARTUP_ERR.key, ...STARTUP_ERR.args)}</div>`;
+}
+
+/* 切语言只改文案：静态节点重刷一遍，动态区块按当前状态原地重画，不重新请求后端 */
+function relabel() {
+  const ov = LAST_OVERLAY;
+  applyI18n();
+  document.documentElement.lang = LANG === "en" ? "en" : "zh-CN";
+  document.title = t("docTitle");
+  syncLangBtn();
+  MS2LIST_STATE.forEach((st, box) => renderMs2List(box, st.files, st.opt));
+  SIMPLE_INFO.forEach((st, box) => paintInfo(box, st.file, st.opt));
+  if (SCANS.ms1 || SCANS.ms2.length) renderScanTable();
+  if (LAST_VIEW) renderCompare(LAST_VIEW.d, LAST_VIEW.gi);
+  if (PARSED) renderBlockList(PARSED);
+  paintStartupErr();
+  if (RAW_STATUS && !RAW_STATUS.available) loadRawStatus(false);
+  if (ov) showOverlay(ov.canvasId, ov.legendId, ov.infoId, ov.sid, ov.name, ov.d);
+}
+
+$("langBtn").onclick = () => { LANG = LANG === "en" ? "zh" : "en"; relabel(); };
+
+/* ---------------- 启动 ---------------- */
+applyI18n();                     /* 默认英文：把静态文案刷成英文 */
+syncLangBtn();
+document.documentElement.lang = "en";
+document.title = t("docTitle");
+drawSpectrum($("impChart"), []);
+/* 窗口缩放后按新列宽重画，否则位图被拉伸发虚 */
+let _redrawT = null;
+window.addEventListener("resize", () => {
+  clearTimeout(_redrawT);
+  _redrawT = setTimeout(() => {
+    const c = $("impChart");
+    if (c && c._series) drawSpectrum(c, c._series);
+  }, 160);
+});
+loadRawStatus(false);   /* .raw 转换器探针：缺失时在 mzML 页顶部给安装指引 */
+
+/* 自检：直接打开文件、或后端没启动时，先把原因摆在最显眼的位置 */
+if (location.protocol === "file:") {
+  STARTUP_ERR = {key: "fileDirect", args: []};
+  paintStartupErr();
+} else {
+  fetch("/healthz", {cache: "no-store"}).then(r => {
+    if (!r.ok) throw new Error("healthz " + r.status);
+  }).catch(() => {
+    STARTUP_ERR = {key: "healthFail", args: [esc(location.origin)]};
+    paintStartupErr();
+  });
+}
+</script>
+</body>
+</html>
